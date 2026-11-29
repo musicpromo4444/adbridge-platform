@@ -19,6 +19,11 @@ type Campaign = {
   platform_commission_rate: number | null;
   platform_fee_amount: number | null;
   net_delivery_budget: number | null;
+  admin_review_status: string;
+  review_reason: string | null;
+  correction_required: string | null;
+  approved_at: string | null;
+  scheduled_launch_at: string | null;
   completion_reason: string | null;
   completed_at: string | null;
   created_at: string;
@@ -71,7 +76,7 @@ export default function Campaigns() {
     }
     const { data, error: queryError } = await supabase
       .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,completion_reason,completed_at,created_at")
+      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
       .eq("advertiser_id", user.id)
       .order("created_at", { ascending: false });
     if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
@@ -211,7 +216,7 @@ export default function Campaigns() {
           <div className="opps">
             {filtered.map(c => {
               const isTerminal = ["closed", "cancelled", "completed"].includes(c.status);
-              const canActivate = (c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) > 0;
+              const canActivate = (c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) > 0 && c.admin_review_status === "approved" && !!c.scheduled_launch_at && new Date(c.scheduled_launch_at).getTime() <= Date.now();
               return (
                 <article key={c.id}>
                   <div className="choiceRow">
@@ -227,6 +232,8 @@ export default function Campaigns() {
                     <div><b>PLATFORM COMMISSION ({Number(c.platform_commission_rate || 0)}%)</b><strong>{money(c.platform_fee_amount)}</strong></div>
                     <div><b>NET DELIVERY BUDGET</b><strong>{money(c.net_delivery_budget)}</strong></div>
                     <div><b>CONFIRMED GROSS FUNDING</b><strong>{money(c.funded_amount)}</strong></div>
+                    <div><b>ADMIN REVIEW</b><strong>{c.admin_review_status||"pending"}</strong></div>
+                    {c.scheduled_launch_at&&<div><b>SCHEDULED LAUNCH</b><strong>{new Date(c.scheduled_launch_at).toLocaleString()}</strong></div>}
                     <div><b>TARGET RESULTS</b><strong>{Number(c.desired_results || 0).toLocaleString("en-NG")}</strong></div>
                   </div>
                   <div className="choiceRow">
@@ -238,7 +245,9 @@ export default function Campaigns() {
                     {canActivate && <button className="primary" disabled={busy === c.id} onClick={() => void changeStatus(c.id, "active")}>{busy === c.id ? "Saving…" : c.status === "funded" ? "Activate campaign" : "Resume campaign"}</button>}
                     {!isTerminal && <button className="secondary" disabled={busy === c.id} onClick={() => void openStopConfirmation(c, "closed")}>{busy === c.id ? "Calculating…" : "Close campaign"}</button>}
                   </div>
-                  {c.status === "funded" && <small>Funding is confirmed. Activation is permitted only when gross funding is complete and net delivery budget is positive.</small>}
+                  {c.status === "funded" && c.admin_review_status === "pending" && <small>Funding is confirmed. AdBridge admin must review the media and destination before launch.</small>}
+                  {c.admin_review_status === "approved" && c.scheduled_launch_at && <div className="infoBox"><b>Approved · scheduled launch</b><p>{new Date(c.scheduled_launch_at).toLocaleString()}</p><small>The campaign starts after the 24-hour notice period. You can activate it after the scheduled time if the scheduler has not already done so.</small></div>}
+                  {c.admin_review_status === "rejected" && <div className="infoBox"><b>Campaign rejected</b><p><b>Reason:</b> {c.review_reason||"No reason recorded"}</p><p><b>Correction required:</b> {c.correction_required||"No correction recorded"}</p>{c.status==="closed"&&<small>A full refund including platform commission was requested for the funded campaign.</small>}</div>}
                   {(c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) <= 0 && <div className="infoBox">This campaign has no net delivery budget and cannot be activated. Contact AdBridge support for funding review.</div>}
                   {isTerminal && <small>This campaign is in a terminal state. Create a new campaign to launch different work.</small>}
                 </article>

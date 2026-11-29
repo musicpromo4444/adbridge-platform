@@ -32,6 +32,11 @@ export interface AdminCampaignLifecycleCampaign {
   platform_commission_rate: number;
   platform_fee_amount: number;
   net_delivery_budget: number;
+  admin_review_status: string;
+  review_reason: string | null;
+  correction_required: string | null;
+  approved_at: string | null;
+  scheduled_launch_at: string | null;
   committed_spend: number;
   remaining_funded_budget: number;
   desired_results: number | null;
