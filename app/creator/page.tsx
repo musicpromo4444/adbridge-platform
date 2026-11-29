@@ -82,9 +82,9 @@ export default function CreatorDashboard() {
       <div><b>APPROVED CREATOR WORK</b><strong>{loading?"—":counts.approved}</strong><small>Approved, completed or paid</small></div>
       <div><b>VERIFIED WEBSITES & APPS</b><strong>{loading?"—":counts.verifiedProperties}</strong><small>{loading?"Loading":counts.pendingProperties+" waiting for verification"}</small></div>
     </section>
-    <section className="statsGrid" aria-label="Publisher application summary">
+    <section className="statsGrid" aria-label="Website and app placement summary">
       <div><b>WEBSITE & APP APPLICATIONS</b><strong>{loading?"—":applications.length}</strong><small>All submitted combinations</small></div>
-      <div><b>WAITING FOR REVIEW</b><strong>{loading?"—":counts.publisherApplied}</strong><small>Publisher applications</small></div>
+      <div><b>WAITING FOR REVIEW</b><strong>{loading?"—":counts.publisherApplied}</strong><small>Website and app applications</small></div>
       <div><b>APPROVED PLACEMENTS</b><strong>{loading?"—":counts.publisherApproved}</strong><small>Accepted inventory</small></div>
       <div><b>CREATOR LISTING</b><strong>{loading?"—":verified?"VERIFIED":"PENDING"}</strong><small>{verified?"Your listing is verified":"Submit a public promo post to verify"}</small></div>
     </section>
@@ -94,9 +94,9 @@ export default function CreatorDashboard() {
         {!loading&&jobs.slice(0,5).map(job=>{const campaign=first(job.campaigns);return <article className="campaign" key={job.id}><div className="campaignIcon">▶</div><div className="campaignInfo"><b>{campaign?.name||"Campaign"}</b><small>{campaign?.platform||"Multiple platforms"}</small><small>₦{Number(campaign?.payment_rate||0).toLocaleString("en-NG")}</small></div><span className={["approved","completed","paid"].includes(job.status)?"live":"review"}>{statusLabel(job.status)}</span></article>})}
         {!loading&&!jobs.length&&<div className="successBox">No accepted creator jobs yet. <Link href="/creator/campaigns">Find your first campaign →</Link></div>}
       </section>
-      <aside><span className="eyebrow">WEBSITE & APP INVENTORY</span><h3>Your properties</h3>{loading?<p>Loading properties…</p>:properties.length?properties.slice(0,4).map(p=><p key={p.id}><b>{p.name}</b><small style={{display:"block"}}>{p.property_type.replaceAll("_"," ")} · {p.verified?"Verified":"Under review"}</small></p>):<p>You have not added a website or app yet.</p>}<Link href="/publisher">Manage properties & apply →</Link><p><Link href="/creator/publishing/applications">Application status →</Link></p><p><Link href="/creator/publishing/integration">Server integration →</Link></p></aside>
+      <aside><span className="eyebrow">WEBSITE & APP INVENTORY</span><h3>Your properties</h3>{loading?<p>Loading properties…</p>:properties.length?properties.slice(0,4).map(p=><p key={p.id}><b>{p.name}</b><small style={{display:"block"}}>{p.property_type.replaceAll("_"," ")} · {p.verified?"Verified":"Under review"}</small></p>):<p>You have not added a website or app yet.</p>}<Link href="/creator/publishing">Manage properties & apply →</Link><p><Link href="/creator/publishing/applications">Application status →</Link></p><p><Link href="/creator/publishing/integration">Server integration →</Link></p></aside>
     </div>
     <section className="quick"><h2>Workspace tools</h2><div className="quickGrid">{links.map(item=><Link href={item.href} key={item.href}><b>{item.icon}</b><span>{item.title}</span><small>{item.desc}</small></Link>)}</div></section>
-    <div className="infoBox"><b>Payment and verification safety</b><p>Social metrics, publisher events and campaign outcomes are reviewed for authenticity. Tracking-link clicks alone are not verified views, and unverified events do not become payable earnings.</p><Link href="/creator/analytics">View verified performance →</Link></div>
+    <div className="infoBox"><b>Payment and verification safety</b><p>Social metrics, website and app events and campaign outcomes are reviewed for authenticity. Tracking-link clicks alone are not verified views, and unverified events do not become payable earnings.</p><Link href="/creator/analytics">View verified performance →</Link></div>
   </main>;
 }
