@@ -39,7 +39,7 @@ test("funding frontend starts checkout through the Edge Function and verifies re
   assert.match(fundPage,/start-campaign-payment/);
   assert.match(fundPage,/verify-campaign-payment/);
   assert.match(fundPage,/authorization_url/);
-  assert.match(fundPage,/checkout\.paystack\.com/);
+  assert.match(fundPage,/window\.location\.href\s*=\s*data\.authorization_url/);
 });
 
 test("payment Edge Functions require JWTs and are included in Deno CI",()=>{
