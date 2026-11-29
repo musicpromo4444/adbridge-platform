@@ -57,6 +57,8 @@ export default function AdminCampaignLifecycle() {
       row.platform || "",
       row.payment_method || "",
       row.status,
+      row.admin_review_status,
+      row.review_reason || "",
       row.completion_reason || ""
     ].join(" ").toLowerCase().includes(term));
   }, [overview, query]);
@@ -98,6 +100,7 @@ export default function AdminCampaignLifecycle() {
       <article key={row.id}>
         <div className="formatBadgeRow">
           <span className="formatBadge">{row.status.replaceAll("_", " ").toUpperCase()}</span>
+          <span className="formatBadge">{row.admin_review_status.replaceAll("_", " ").toUpperCase()}</span>
           {row.needs_reconciliation && <span className="formatBadge">BUDGET REVIEW</span>}
         </div>
         <h3>{row.name || "Unnamed campaign"}</h3>
@@ -109,6 +112,8 @@ export default function AdminCampaignLifecycle() {
           <div><b>Net delivery budget</b><strong>{money(row.net_delivery_budget)}</strong><small>Creator payouts cannot exceed this amount</small></div>
           <div><b>Committed creator spend</b><strong>{money(row.committed_spend)}</strong><small>Pending, held and released ledger entries</small></div>
           <div><b>Remaining net delivery budget</b><strong>{money(row.remaining_funded_budget)}</strong></div>
+          <div><b>Review status</b><strong>{row.admin_review_status}</strong></div>
+          {row.scheduled_launch_at&&<div><b>Scheduled launch</b><strong>{new Date(row.scheduled_launch_at).toLocaleString()}</strong></div>}
         </div>
         <div className="infoBox">
           <b>Next payable result</b>
@@ -134,6 +139,8 @@ export default function AdminCampaignLifecycle() {
             </button>
           </div>
         )}
+        {row.admin_review_status==="rejected"&&<div className="infoBox"><b>Rejection reason</b><p>{row.review_reason||"No reason recorded"}</p><b>Correction required</b><p>{row.correction_required||"No correction recorded"}</p></div>}
+        {row.admin_review_status==="approved"&&row.scheduled_launch_at&&<div className="infoBox"><b>Approved · launch scheduled</b><p>{new Date(row.scheduled_launch_at).toLocaleString()}</p></div>}
         {row.status === "completed" && (
           <div className="successBox">
             <b>Completion reason: {completionReasonLabel(row.completion_reason)}</b>
@@ -169,6 +176,8 @@ export default function AdminCampaignLifecycle() {
             <div><b>Active</b><strong>{summary.active}</strong></div>
             <div><b>Completed</b><strong>{summary.completed}</strong></div>
             <div><b>Need budget review</b><strong>{summary.needs_reconciliation}</strong></div>
+            <div><b>Pending review</b><strong>{overview.campaigns.filter(c=>c.status==="funded"&&c.admin_review_status==="pending").length}</strong></div>
+            <div><b>Scheduled launches</b><strong>{overview.campaigns.filter(c=>c.status==="funded"&&c.admin_review_status==="approved").length}</strong></div>
           </div>
         )}
 
