@@ -23,7 +23,7 @@ begin
  select * into v from public.creator_withdrawals where id=p_withdrawal_id for update;
  if not found then raise exception 'withdrawal not found' using errcode='P0002';end if;
  if v.status<>'approved' then raise exception 'Only approved withdrawals can be sent through Paystack' using errcode='55000';end if;
- if v.paystack_transfer_status in ('pending','success') or (v.paystack_transfer_status='initiating' and v.paystack_transfer_requested_at>now()-interval '5 minutes') then
+ if v.paystack_transfer_status in ('initiating','pending','success') then
   return jsonb_build_object('ok',true,'already_started',true,'status',v.paystack_transfer_status,'reference',v.paystack_transfer_reference,'transfer_code',v.paystack_transfer_code,'net_amount',v.net_amount);
  end if;
  v_attempt:=coalesce(v.paystack_transfer_attempt,0)+1;
