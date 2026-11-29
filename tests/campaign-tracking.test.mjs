@@ -85,7 +85,8 @@ test("all campaign payout paths use the atomic ledger RPC", async () => {
     readFile(new URL("../supabase/functions/track-conversion/index.ts", import.meta.url), "utf8"),
   ]);
   assert.match(videoMetrics, /record_submission_metric_snapshot/);
-  assert.match(videoMetrics, /auth\.getUser\(token\)/);
+  assert.match(videoMetrics, /x-adbridge-cron-secret/);
+  assert.match(videoMetrics, /safeEqual/);
   assert.doesNotMatch(videoMetrics, /from\("submission_metrics"\)\.insert/);
   assert.doesNotMatch(videoMetrics, /from\("submissions"\)\.update/);
   assert.match(review, /release_manual_submission_payment/);
