@@ -8,6 +8,7 @@ const fundClient = await readFile(new URL("../app/advertiser/fund/fund-client.ts
 const confirmFunding = await readFile(new URL("../supabase/migrations/20261129080019_confirm_campaign_funding_snapshots_commission.sql", import.meta.url), "utf8");
 const payoutCaps = await readFile(new URL("../supabase/migrations/20261129080033_cap_creator_payouts_at_net_delivery_budget.sql", import.meta.url), "utf8");
 const reconciliation = await readFile(new URL("../supabase/migrations/20261129080215_financial_reconciliation_net_delivery_and_platform_fees.sql", import.meta.url), "utf8");
+const readiness = await readFile(new URL("../supabase/migrations/20261129080300_extend_launch_readiness_commission_net_delivery_check.sql", import.meta.url), "utf8");
 
 test("checkout quotes 10 percent commission and net delivery before payment", () => {
   assert.match(startPayment, /preview/);
@@ -36,4 +37,6 @@ test("creator payout and budget reconciliation RPCs use the net delivery budget"
   assert.match(reconciliation, /platform_fee_total/);
   assert.match(reconciliation, /cancellation_retention_total/);
   assert.match(reconciliation, /refunds_pending/);
+  assert.match(readiness, /campaign_commission_net_budget/);
+  assert.match(readiness, /net_delivery_budget/);
 });
