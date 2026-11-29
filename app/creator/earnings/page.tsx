@@ -5,7 +5,7 @@ import{supabase}from"@/lib/supabase";
 type Payment={id:string;amount:number|null;type:string|null;status:string|null;created_at:string;campaigns?:{name:string}[]|null};
 type Withdrawal={id:string;amount:number;status:string;created_at:string;paid_at:string|null;payment_reference:string|null};
 type WithdrawalNotice={id:string;title:string;message:string;status:string;read_at:string|null;created_at:string};
-type Summary={currency:string;released_earnings:number;held_earnings:number;withdrawals_pending:number;withdrawals_approved:number;withdrawals_paid:number;withdrawals_rejected:number;available_balance:number;minimum_withdrawal_usd:number;minimum_withdrawal_ngn:number|null;usd_to_ngn_rate:number|null;withdrawal_fee_paid_by:string};
+type Summary={currency:string;onboarding_reward_usd:number;onboarding_reward_ngn:number;released_earnings:number;held_earnings:number;withdrawals_pending:number;withdrawals_approved:number;withdrawals_paid:number;withdrawals_rejected:number;available_balance:number;minimum_withdrawal_usd:number;minimum_withdrawal_ngn:number|null;usd_to_ngn_rate:number|null;withdrawal_fee_paid_by:string};
 export default function Earnings(){
  const[payments,setPayments]=useState<Payment[]>([]),[withdrawals,setWithdrawals]=useState<Withdrawal[]>([]),[notices,setNotices]=useState<WithdrawalNotice[]>([]);
  const[summary,setSummary]=useState<Summary|null>(null),[amount,setAmount]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
@@ -49,6 +49,7 @@ export default function Earnings(){
    <div><b>Held for review</b><strong>{money(summary?.held_earnings||0)}</strong></div>
    <div><b>Already paid out</b><strong>{money(summary?.withdrawals_paid||0)}</strong></div>
   </div>}
+  {!loading&&Number(summary?.onboarding_reward_usd||0)>0&&<div className="infoBox"><b>AdBridge welcome reward earned</b><strong>$1.00</strong><p>This one-time reward is included in your available earnings and counts toward your normal withdrawal minimum. It cannot be withdrawn separately.</p></div>}
   <div className="infoBox"><b>Payout destination</b><p>Save or update the bank or mobile-money account where AdBridge should send approved withdrawals.</p><Link href="/creator/payout-details">Manage payout details →</Link></div>
   <label>How much do you want to withdraw?</label><p className="muted">Minimum: ${summary?.minimum_withdrawal_usd||50} {summary?.minimum_withdrawal_ngn?`(about ${money(summary.minimum_withdrawal_ngn)})`:"· FX rate awaiting administrator setup"}. AdBridge pays withdrawal charges.</p><input className="textInput" type="number" min={summary?.minimum_withdrawal_ngn||1} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="₦ 0" inputMode="decimal"/>
   <button className="primary" onClick={requestWithdrawal} disabled={busy||loading||!summary?.usd_to_ngn_rate}>{busy?"Submitting…":"Request withdrawal →"}</button>

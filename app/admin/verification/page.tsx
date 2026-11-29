@@ -19,7 +19,7 @@ export default function AdminCreatorVerification(){
   if(!supabase)return;const adminNote=note[r.id]?.trim()||null;if(status==="rejected"&&!adminNote){setError("Add a clear rejection reason before rejecting a post.");return}
   setBusy(r.id);setError("");setMessage("");const{data,error:e}=await supabase.rpc("admin_review_creator_verification",{p_submission_id:r.id,p_status:status,p_admin_note:adminNote});
   if(e){setError(e.message);setBusy("");return}
-  setMessage(status==="approved"?"Creator approved, verified and notified.":"Submission rejected with feedback sent.");await load();setBusy("");
+  setMessage(status==="approved"?"Creator approved, verified and notified. The one-time $1 reward has been credited to their earnings.":"Submission rejected with feedback sent.");await load();setBusy("");
  }
  return <main className="formPage"><Link href="/admin" className="back">← Admin Dashboard</Link><div className="formCard wide"><span className="eyebrow">ADMIN · CREATOR VERIFICATION</span><h1>Review creator <em>promotions.</em></h1><p>Check the public post to ensure it is live, relevant and genuinely promotes AdBridge. Approval verifies the creator listing and notifies the creator; rejection requires a reason.</p>
  <div className="statsGrid"><div><b>PENDING</b><strong>{loading?"—":counts.pending}</strong></div><div><b>APPROVED</b><strong>{loading?"—":counts.approved}</strong></div><div><b>REJECTED</b><strong>{loading?"—":counts.rejected}</strong></div><div><b>VERIFIED CREATORS IN QUEUE</b><strong>{loading?"—":counts.verified}</strong></div></div>
