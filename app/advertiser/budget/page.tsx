@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Campaign = { id: string; name: string; status: string; max_budget: number | null; funded_amount: number | null; created_at: string };
+type Campaign = { id: string; name: string; status: string; max_budget: number | null; funded_amount: number | null; platform_commission_rate: number | null; platform_fee_amount: number | null; net_delivery_budget: number | null; created_at: string };
 type LedgerRow = { id: string; campaign_id: string; amount: number; type: string; status: string; created_at: string; campaigns: { name: string } | { name: string }[] | null };
-type BudgetRow = { campaign: Campaign; confirmed: number; refunded: number; committed: number; remaining: number };
+type BudgetRow = { campaign: Campaign; confirmed: number; refunded: number; committed: number; platformFee: number; deliveryBudget: number; remaining: number };
 
 const money = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const confirmedStatuses = ["held", "released"];
@@ -25,7 +25,7 @@ export default function AdvertiserBudget() {
       if (authError || !user) { window.location.href = "/login"; return; }
       const { data: campaigns, error: campaignError } = await supabase
         .from("campaigns")
-        .select("id,name,status,max_budget,funded_amount,created_at")
+        .select("id,name,status,max_budget,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false });
       if (campaignError) { if (live) { setError("Campaign budgets could not be loaded."); setLoading(false); } return; }
@@ -45,7 +45,7 @@ export default function AdvertiserBudget() {
         const confirmed = own.filter(p => p.type === "funding" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const refunded = own.filter(p => p.type === "refund" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const committed = own.filter(p => p.type === "creator_payment" && committedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
-        return { campaign: c, confirmed, refunded, committed, remaining: Math.max(0, confirmed - refunded - committed) };
+        const platformFee = Number(c.platform_fee_amount || 0);\n        const deliveryBudget = Number(c.net_delivery_budget ?? Math.max(0, confirmed - refunded - platformFee));\n        return { campaign: c, confirmed, refunded, committed, platformFee, deliveryBudget, remaining: Math.max(0, deliveryBudget - committed) };
       }));
       setLoading(false);
     }
@@ -59,7 +59,7 @@ export default function AdvertiserBudget() {
     refunded: a.refunded + r.refunded,
     remaining: a.remaining + r.remaining,
     planned: a.planned + Number(r.campaign.max_budget || 0)
-  }), { confirmed: 0, committed: 0, refunded: 0, remaining: 0, planned: 0 }), [rows]);
+  }), { confirmed: 0, committed: 0, refunded: 0, platformFee: 0, deliveryBudget: 0, remaining: 0, planned: 0 }), [rows]);
 
   return (
     <main className="formPage">
@@ -71,7 +71,7 @@ export default function AdvertiserBudget() {
         {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => window.location.reload()}>Retry budget</button></div>}
         {!error && <section className="statsGrid" aria-label="Budget totals">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : money(totals.confirmed)}</strong><small>Confirmed ledger entries only</small></div>
-          <div><b>COMMITTED PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released creator payments</small></div>
+          <div><b>PLATFORM COMMISSION</b><strong>{loading ? "—" : money(totals.platformFee)}</strong><small>Retained separately from delivery funds</small></div>\n          <div><b>NET DELIVERY BUDGET</b><strong>{loading ? "—" : money(totals.deliveryBudget)}</strong><small>Confirmed funding after commission and refunds</small></div>\n          <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released</small></div>
           <div><b>CONFIRMED REFUNDS</b><strong>{loading ? "—" : money(totals.refunded)}</strong><small>Refund ledger entries deducted</small></div>
           <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(totals.remaining)}</strong><small>Funding less refunds and committed payouts</small></div>
           <div><b>PLANNED CAMPAIGN BUDGET</b><strong>{loading ? "—" : money(totals.planned)}</strong><small>Campaign limits, not deposited funds</small></div>
@@ -83,10 +83,10 @@ export default function AdvertiserBudget() {
             <article key={campaign.id}>
               <div className="choiceRow"><b>{campaign.name}</b><span>{campaign.status.replaceAll("_", " ")}</span></div>
               <div className="statsGrid">
-                <div><b>CONFIRMED HELD FUNDING</b><strong>{money(confirmed)}</strong></div>
+                <div><b>GROSS CONFIRMED FUNDING</b><strong>{money(confirmed)}</strong></div>\n                <div><b>PLATFORM COMMISSION</b><strong>{money(platformFee)}</strong></div>\n                <div><b>NET DELIVERY BUDGET</b><strong>{money(deliveryBudget)}</strong></div>
                 <div><b>CONFIRMED REFUNDS</b><strong>{money(refunded)}</strong></div>
                 <div><b>COMMITTED PAYOUTS</b><strong>{money(committed)}</strong></div>
-                <div><b>REMAINING FUNDED</b><strong>{money(remaining)}</strong></div>
+                <div><b>REMAINING DELIVERY BUDGET</b><strong>{money(remaining)}</strong></div>
               </div>
               <small>Maximum budget: {money(Number(campaign.max_budget || 0))}</small>
               <div className="choiceRow">
