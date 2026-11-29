@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261129074246_campaign_stop_retention_by_verified_delivery.sql", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/advertiser/campaigns/page.tsx", import.meta.url), "utf8");
+const adminSettings = await readFile(new URL("../app/admin/settings/page.tsx", import.meta.url), "utf8");
 
 test("campaign cancellation retention is tiered by verified delivery progress", () => {
   for (const [threshold, percent] of [[20,30],[30,40],[40,50],[50,70],[60,80],[70,90],[80,100]]) {
@@ -29,4 +30,7 @@ test("pause remains fee-free and UI presents verified delivery, retention and re
   assert.match(page, /ESTIMATED REFUND/);
   assert.match(page, /No, keep the current campaign status/);
   assert.match(page, /Cancellation retention tiers/);
+  assert.match(adminSettings, /Verified delivery retention tiers/);
+  assert.match(adminSettings, /These tiers are fixed and cannot be manually overridden/);
+  assert.doesNotMatch(adminSettings, /Campaign closure fee \(%\)/);
 });
