@@ -1,0 +1,22 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
+const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:cors});
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="GET"&&req.method!=="POST")return json({error:"GET or POST required"},405);
+ const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+ const url=Deno.env.get("SUPABASE_URL")||"",anon=Deno.env.get("SUPABASE_ANON_KEY")||"",secret=Deno.env.get("PAYSTACK_SECRET_KEY")||"";
+ if(!token||!url||!anon)return json({error:"Authentication required"},401);
+ if(!secret)return json({error:"Paystack is not configured yet."},503);
+ const db=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+ const{data:{user},error:authError}=await db.auth.getUser(token);
+ if(authError||!user)return json({error:"Authentication failed"},401);
+ const{data:profile}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(!["creator","publisher","admin"].includes(profile?.role||""))return json({error:"Creator account access required"},403);
+ const response=await fetch("https://api.paystack.co/bank?country=nigeria&currency=NGN&perPage=100",{headers:{Authorization:"Bearer "+secret,Accept:"application/json"}});
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok||!payload.status||!Array.isArray(payload.data))return json({error:"Paystack bank directory is temporarily unavailable."},502);
+ const banks=payload.data.filter((bank:any)=>bank.active!==false&&bank.code).map((bank:any)=>({name:String(bank.name),code:String(bank.code),slug:bank.slug||null}));
+ return json({banks});
+});

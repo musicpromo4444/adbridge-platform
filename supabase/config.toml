@@ -59,3 +59,10 @@ verify_jwt = true
 # Funding verification requires an authenticated advertiser session.
 [functions.verify-campaign-payment]
 verify_jwt = true
+
+# Creator bank directory and withdrawal transfer actions require a valid user JWT.
+[functions.paystack-banks]
+verify_jwt = true
+
+[functions.paystack-creator-payout]
+verify_jwt = true
