@@ -12,14 +12,14 @@ export default function CreatorLayout({children}:{children:ReactNode}){
   async function check(){
    if(pathname==="/creator/verification"){setReady(true);return}
    setReady(false);
-   if(!supabase){setReady(true);return}
-   const{data:{user},error:authError}=await supabase.auth.getUser();
+   const db=supabase;if(!db){setReady(true);return}
+   const{data:{user},error:authError}=await db.auth.getUser();
    if(authError||!user){window.location.href="/login";return}
-   const{data:profile,error}=await supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
+   const{data:profile,error}=await db.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
    if(!live)return;
    if(error){setReady(true);return}
-   if(["creator","publisher"].includes(profile?.role||"")&&!profile.verified){window.location.href="/creator/verification";return}
-   if(!["creator","publisher"].includes(profile?.role||"")){window.location.href="/";return}
+   if(["creator","publisher"].includes(profile?.role||"")&&(!profile||!profile.verified)){window.location.href="/creator/verification";return}
+   if(!profile||!["creator","publisher"].includes(profile.role||"")){window.location.href="/";return}
    setReady(true);
   }
   void check();
