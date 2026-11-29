@@ -47,12 +47,12 @@ export default function CreatorDashboard() {
       if(authError||!user){window.location.href="/login";return;}
       const [jobRes,profileRes,propertyRes,applicationRes]=await Promise.all([
         supabase.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
-        supabase.from("profiles").select("verified").eq("id",user.id).maybeSingle(),
+        supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle(),
         supabase.from("publisher_properties").select("id,name,property_type,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
         supabase.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       ]);
       if(!live)return;
-      if(!profileRes.data?.verified){window.location.href="/creator/verification";return;}
+      if(profileRes.data?.role==="creator"&&!profileRes.data?.verified){window.location.href="/creator/verification";return;}
       if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
