@@ -74,7 +74,7 @@ export default function CreatorDashboard() {
   const statusLabel=(s:string)=>s.replaceAll("_"," ");
   return <main className="dashboard creatorDash">
     <div className="dashTop"><Link href="/" className="back">← AdBridge</Link><span className="testBadge">CREATOR WORKSPACE</span><Link href="/advertiser" className="switch">Advertiser side →</Link><NotificationBell /></div>
-    <section className="dashHero"><div><span className="eyebrow">YOUR ADBRIDGE WORKSPACE</span><h1>Find opportunities.<br/><em>Deliver. Earn.</em></h1><p>Manage your social, website and app advertising work from one place. Campaign results and earnings only count when AdBridge verifies them.</p></div><div className="choiceRow"><Link className="primary" href="/creator/campaigns">Browse creator campaigns ↗</Link><Link className="secondary" href="/creator/publishing">Manage website & app placements ↗</Link></div></section>
+    <section className="dashHero"><div><span className="eyebrow">YOUR ADBRIDGE WORKSPACE</span><h1>Find opportunities.<br/><em>Deliver. Earn.</em></h1><p>Choose how you want to participate: promote campaigns on social media, or register your website/app for placements. Both options stay inside your single Creator account.</p></div><div className="choiceRow"><Link className="primary" href="/creator/campaigns">Browse creator campaigns ↗</Link><Link className="secondary" href="/creator/publishing">Website / app owner path ↗</Link></div></section>
     {error&&<div className="successBox" role="alert">{error}</div>}
     <section className="statsGrid" aria-label="Dashboard overview">
       <div><b>ACTIVE CREATOR JOBS</b><strong>{loading?"—":counts.active}</strong><small>Accepted and in progress</small></div>
