@@ -8,6 +8,7 @@ const advertiserPage = await read("../app/advertiser/campaigns/page.tsx");
 const creatorPage = await read("../app/creator/work/page.tsx");
 const notificationPage = await read("../app/notifications/page.tsx");
 const publisherPage = await read("../app/publisher/page.tsx");
+const creatorDashboard = await read("../app/creator/page.tsx");
 const lifecycleTypes = await read("../lib/campaign-lifecycle.ts");
 const lifecycleSqlTest = await read("../supabase/tests/campaign_budget_completion.sql");
 
@@ -78,7 +79,8 @@ test("frontend exposes completion reason and uses the shared notification inbox"
   assert.doesNotMatch(creatorPage, /Completed and paid\./i);
   assert.match(creatorPage, /campaign\?\.status === "completed" \?/);
   assert.match(notificationPage, /from\("notifications"\)/);
-  assert.match(publisherPage, /href="\/notifications"/);
+  assert.match(creatorDashboard, /href:"\/notifications"/);
+  assert.match(publisherPage, /redirect\("\/creator\/publishing"\)/);
   assert.match(notificationPage, /update\(\{\s*is_read:\s*true\s*\}\)/);
   assert.match(lifecycleTypes, /budget_exhausted/);
   assert.match(lifecycleTypes, /target_reached/);
