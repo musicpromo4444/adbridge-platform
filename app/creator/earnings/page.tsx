@@ -8,10 +8,11 @@ type WithdrawalNotice={id:string;title:string;message:string;status:string;read_
 type Summary={currency:string;onboarding_reward_usd:number;onboarding_reward_ngn:number;released_earnings:number;held_earnings:number;withdrawals_pending:number;withdrawals_approved:number;withdrawals_paid:number;withdrawals_rejected:number;available_balance:number;minimum_withdrawal_usd:number;minimum_withdrawal_ngn:number|null;usd_to_ngn_rate:number|null;withdrawal_fee_paid_by:string;withdrawal_fee_usd:number;withdrawal_fee_ngn:number|null};
 export default function Earnings(){
  const[payments,setPayments]=useState<Payment[]>([]),[withdrawals,setWithdrawals]=useState<Withdrawal[]>([]),[notices,setNotices]=useState<WithdrawalNotice[]>([]);
- const[summary,setSummary]=useState<Summary|null>(null),[amount,setAmount]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
- const load=useCallback(async()=>{
-  if(!supabase){setMessage("AdBridge database is not connected.");setLoading(false);return}
-  const{data:{user}}=await supabase.auth.getUser();if(!user){location.href="/login";return}
+ const[summary,setSummary]=useState<Summary|null>(null),[amount,setAmount]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[busy,setBusy]=useState(false);
+ const load=useCallback(async(initial=false)=>{
+  if(!supabase){setMessage("AdBridge database is not connected.");setLoading(false);setRefreshing(false);return}
+  if(initial)setLoading(true);else setRefreshing(true);setMessage("");
+  const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){location.href="/login";return}
   const[p,w,s,n]=await Promise.all([
    supabase.from("campaign_payments").select("id,amount,type,status,created_at,campaigns(name)").eq("creator_id",user.id).order("created_at",{ascending:false}),
    supabase.from("creator_withdrawals").select("id,amount,fee_amount,net_amount,status,created_at,paid_at,payment_reference").eq("creator_id",user.id).order("created_at",{ascending:false}),
@@ -21,9 +22,9 @@ export default function Earnings(){
   if(p.error||w.error||s.error)setMessage("Some earnings information could not be loaded. Refresh and try again.");
   if(!n.error)setNotices((n.data??[]) as WithdrawalNotice[]);
   setPayments((p.data??[]) as Payment[]);setWithdrawals((w.data??[]) as Withdrawal[]);
-  if(!s.error)setSummary(s.data as Summary);setLoading(false);
+  if(!s.error)setSummary(s.data as Summary);setLoading(false);setRefreshing(false);
  },[]);
- useEffect(()=>{void load()},[load]);
+ useEffect(()=>{void load(true)},[load]);
  async function markNoticeRead(id:string){
   if(!supabase)return;
   const{error}=await supabase.rpc("mark_creator_withdrawal_notification_read",{p_notification_id:id});
@@ -38,11 +39,11 @@ export default function Earnings(){
   const{error}=await supabase.rpc("request_creator_withdrawal",{p_amount:value});
   setBusy(false);
   if(error){setMessage(error.message||"Your withdrawal request could not be submitted.");return}
-  setAmount("");setMessage("Withdrawal request submitted for review.");setLoading(true);await load();
+  setAmount("");setMessage("Withdrawal request submitted for review.");setLoading(true);await load(true);
  }
  const money=(n:number)=>"₦"+Number(n||0).toLocaleString();
  return <main className="formPage"><Link href="/creator" className="back">← Creator Dashboard</Link><div className="formCard wide">
-  <span className="eyebrow">YOUR EARNINGS</span><h1>Your work. Your <em>money.</em></h1>
+  <span className="eyebrow">YOUR EARNINGS</span><h1>Your work. Your <em>money.</em></h1><div className="choiceRow"><button type="button" className="secondary" onClick={()=>void load()} disabled={loading||refreshing||busy}>{refreshing?"Refreshing…":"Refresh earnings"}</button></div>
   {loading?<div className="successBox">Loading your earnings…</div>:<div className="statsGrid">
    <div><b>Available to withdraw</b><strong>{money(summary?.available_balance||0)}</strong></div>
    <div><b>Released earnings</b><strong>{money(summary?.released_earnings||0)}</strong></div>
