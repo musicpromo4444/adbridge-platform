@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: campaign, error: campaignError } = await db.from("campaigns")
-    .select("id,max_budget,advertiser_id")
+    .select("id,max_budget,advertiser_id,platform_commission_rate,platform_fee_amount,net_delivery_budget")
     .eq("id", campaignId)
     .eq("advertiser_id", authData.user.id)
     .maybeSingle();
@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     .eq("provider_reference", reference)
     .maybeSingle();
   if (pendingError || !pending) return json({ error: "No matching campaign payment was found for this reference." }, 404);
-  if (pending.status === "held") return json({ success: true, duplicate: true, status: "funded", amount: pending.amount });
+  if (pending.status === "held") return json({ success: true, duplicate: true, status: "funded", amount: pending.amount, platform_commission_rate: campaign.platform_commission_rate, platform_fee_amount: campaign.platform_fee_amount, net_delivery_budget: campaign.net_delivery_budget });
   if (pending.status !== "pending") return json({ error: "This payment is not awaiting verification." }, 409);
 
   const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
