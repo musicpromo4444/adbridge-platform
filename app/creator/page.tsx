@@ -46,13 +46,13 @@ export default function CreatorDashboard() {
       const {data:{user},error:authError}=await supabase.auth.getUser();
       if(authError||!user){window.location.href="/login";return;}
       const [jobRes,profileRes,propertyRes,applicationRes]=await Promise.all([
-        supabase.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
-        supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle(),
-        supabase.from("publisher_properties").select("id,name,property_type,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
-        supabase.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
+        db.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
+        db.from("profiles").select("role,verified").eq("id",user.id).maybeSingle(),
+        db.from("publisher_properties").select("id,name,property_type,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
+        db.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       ]);
       if(!live)return;
-      if(["creator","publisher"].includes(profileRes.data?.role||"")&&!profileRes.data?.verified){window.location.href="/creator/verification";return;}
+      if(!profileRes.data||!["creator","publisher"].includes(profileRes.data.role||"")){window.location.href="/";return;}\n      if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
       if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
@@ -94,7 +94,7 @@ export default function CreatorDashboard() {
         {!loading&&jobs.slice(0,5).map(job=>{const campaign=first(job.campaigns);return <article className="campaign" key={job.id}><div className="campaignIcon">▶</div><div className="campaignInfo"><b>{campaign?.name||"Campaign"}</b><small>{campaign?.platform||"Multiple platforms"}</small><small>₦{Number(campaign?.payment_rate||0).toLocaleString("en-NG")}</small></div><span className={["approved","completed","paid"].includes(job.status)?"live":"review"}>{statusLabel(job.status)}</span></article>})}
         {!loading&&!jobs.length&&<div className="successBox">No accepted creator jobs yet. <Link href="/creator/campaigns">Find your first campaign →</Link></div>}
       </section>
-      <aside><span className="eyebrow">WEBSITE & APP INVENTORY</span><h3>Your properties</h3>{loading?<p>Loading properties…</p>:properties.length?properties.slice(0,4).map(p=><p key={p.id}><b>{p.name}</b><small style={{display:"block"}}>{p.property_type.replaceAll("_"," ")} · {p.verified?"Verified":"Under review"}</small></p>):<p>You have not added a website or app yet.</p>}<Link href="/creator/publishing">Manage properties & apply →</Link><p><Link href="/creator/publishing/applications">Application status →</Link></p><p><Link href="/creator/publishing/integration">Server integration →</Link></p></aside>
+      <aside><span className="eyebrow">WEBSITE & APP INVENTORY</span><h3>Your properties</h3>{loading?<p>Loading properties…</p>:properties.length?properties.slice(0,4).map(p=><p key={p.id}><b>{p.name}</b><small style={{display:"block"}}>{(p.property_type||"property").replaceAll("_"," ")} · {p.verified?"Verified":"Under review"}</small></p>):<p>You have not added a website or app yet.</p>}<Link href="/creator/publishing">Manage properties & apply →</Link><p><Link href="/creator/publishing/applications">Application status →</Link></p><p><Link href="/creator/publishing/integration">Server integration →</Link></p></aside>
     </div>
     <section className="quick"><h2>Workspace tools</h2><div className="quickGrid">{links.map(item=><Link href={item.href} key={item.href}><b>{item.icon}</b><span>{item.title}</span><small>{item.desc}</small></Link>)}</div></section>
     <div className="infoBox"><b>Payment and verification safety</b><p>Social metrics, website and app events and campaign outcomes are reviewed for authenticity. Tracking-link clicks alone are not verified views, and unverified events do not become payable earnings.</p><Link href="/creator/analytics">View verified performance →</Link></div>
