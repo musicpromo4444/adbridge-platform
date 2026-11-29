@@ -24,7 +24,7 @@ test("start function derives advertiser and amount from the owned draft campaign
 
 test("verification checks the exact saved reference, currency, amount and campaign owner",()=>{
   assert.match(verify,/auth\.getUser\(\)/);
-  assert.match(verify,/eq\("advertiser_id",authData\.user\.id\)/);
+  assert.match(verify,/eq\("advertiser_id",\s*authData\.user\.id\)/);
   assert.match(verify,/eq\("provider_reference",reference\)/);
   assert.match(verify,/pending\.status!=="pending"/);
   assert.match(verify,/result\?\.data\?\.status !== "success"/);
