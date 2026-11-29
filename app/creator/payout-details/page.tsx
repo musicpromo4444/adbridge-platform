@@ -3,7 +3,8 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 import {supabase} from "@/lib/supabase";
 
-type Method="bank_transfer"|"mobile_money"|"wise"|"paypal";\ntype Bank={name:string;code:string;slug?:string|null};
+type Method="bank_transfer"|"mobile_money"|"wise"|"paypal";
+type Bank={name:string;code:string;slug?:string|null};
 type Details={payout_method?:Method;country_code?:string;currency_code?:string;account_holder?:string;bank_name?:string;account_number?:string;routing_code?:string;swift_bic?:string;iban?:string;mobile_money_provider?:string;mobile_number?:string;wise_email?:string;paypal_email?:string};
 export default function PayoutDetails(){
  const[d,setD]=useState<Details>({payout_method:"bank_transfer",country_code:"NG",currency_code:"NGN"}),[banks,setBanks]=useState<Bank[]>([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
