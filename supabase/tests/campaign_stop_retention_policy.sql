@@ -71,7 +71,7 @@ BEGIN
   IF retained_total<>70 OR refund_amount<>30 THEN RAISE EXCEPTION '50% retention scenario failed'; END IF;
 
   -- If already-spent creator payouts exceed a low target, return excess commission.
-  creator_spent := 25; delivery_pct := 30;
+  creator_spent := 35; delivery_pct := 30;
   target_retention := round(funded*private.campaign_cancellation_retention_percent(delivery_pct)/100,2);
   target_after_creator := greatest(0,target_retention-creator_spent);
   commission_refund := greatest(0,platform_fee_spent-target_after_creator);
@@ -79,5 +79,5 @@ BEGIN
   additional_fee := least(cash_available,greatest(0,target_after_creator-platform_fee_spent));
   refund_amount := greatest(0,cash_available-additional_fee+commission_refund);
   retained_total := creator_spent+platform_fee_spent-commission_refund+additional_fee;
-  IF retained_total<>40 OR refund_amount<>60 THEN RAISE EXCEPTION 'Commission excess refund scenario failed'; END IF;
+  IF retained_total<>40 OR refund_amount<>60 OR commission_refund<>5 OR additional_fee<>0 THEN RAISE EXCEPTION 'Commission excess refund scenario failed'; END IF;
 END $$;
