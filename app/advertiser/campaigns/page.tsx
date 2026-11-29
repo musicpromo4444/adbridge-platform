@@ -47,7 +47,8 @@ export default function Campaigns() {
     campaignId: string; campaignName: string; action: "paused" | "closed";
     funded_amount: number; committed_or_spent: number; previous_refunds: number;
     unspent_balance: number; delivered_results: number; target_results: number; delivery_percent: number;
-    fee_percent: number; retention_percent: number; retention_amount: number; fee_amount: number; refund_amount: number;
+    fee_percent: number; retention_percent: number; retention_amount: number; creator_payments_counted: number;
+    platform_fee_amount: number; commission_refund_amount: number; fee_amount: number; refund_amount: number;
     pause_explanation?: string; refund_explanation?: string;
   } | null>(null);
 
@@ -275,12 +276,15 @@ export default function Campaigns() {
                   <div><b>COMMITTED / SPENT</b><strong>{money(stopQuote.committed_or_spent)}</strong></div>
                   <div><b>PREVIOUS REFUNDS</b><strong>{money(stopQuote.previous_refunds)}</strong></div>
                   <div><b>VERIFIED DELIVERY</b><strong>{stopQuote.delivery_percent}% · {Number(stopQuote.delivered_results).toLocaleString("en-NG")} / {Number(stopQuote.target_results).toLocaleString("en-NG")}</strong></div>
+                  <div><b>CREATOR PAYMENTS COUNTED</b><strong>{money(stopQuote.creator_payments_counted)}</strong></div>
+                  <div><b>PLATFORM COMMISSION ALREADY RETAINED</b><strong>{money(stopQuote.platform_fee_amount)}</strong></div>
                   <div><b>RETENTION TARGET ({stopQuote.retention_percent}%)</b><strong>{money(stopQuote.retention_amount)}</strong></div>
-                  <div><b>ELIGIBLE UNSPENT BALANCE</b><strong>{money(stopQuote.unspent_balance)}</strong></div>
+                  <div><b>COMMISSION REFUND</b><strong>{money(stopQuote.commission_refund_amount)}</strong></div>
+                  <div><b>ELIGIBLE BALANCE AFTER SPEND</b><strong>{money(stopQuote.unspent_balance)}</strong></div>
                   <div><b>ADDITIONAL RETENTION</b><strong>{money(stopQuote.fee_amount)}</strong></div>
                   <div><b>ESTIMATED REFUND</b><strong>{money(stopQuote.refund_amount)}</strong></div>
                 </div>
-                <p><b>Closing is permanent.</b> The retention tier is calculated from verified delivery against your target and the original confirmed budget. Creator payments already made count toward the retention target, so the additional retention shown here is only the remaining amount needed to reach that tier. This estimate is recalculated when you confirm.</p>
+                <p><b>Closing is permanent.</b> The retention tier is calculated from verified delivery against your target and original confirmed funding. Creator payouts and platform commission already retained count toward the target. If the commission exceeds the required retention, the excess is included in the refund. Additional retention is only the amount needed to reach the target, recalculated when you confirm.</p>
                 <div className="infoBox"><b>Cancellation retention tiers</b><p>Below 20% delivery: 0% · 20–29%: 30% · 30–39%: 40% · 40–49%: 50% · 50–59%: 70% · 60–69%: 80% · 70–79%: 90% · 80–100%: 100% of original confirmed funding retained in total.</p></div>
                 <p>Confirming closes the campaign and starts Paystack refund processing for eligible Paystack-funded campaigns. Other payment methods remain in the admin settlement queue. The amount is not marked refunded until Paystack confirms processing. Pending creator delivery or fraud review can affect final settlement.</p>
               </>
