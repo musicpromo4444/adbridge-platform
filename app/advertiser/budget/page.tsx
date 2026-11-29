@@ -45,7 +45,9 @@ export default function AdvertiserBudget() {
         const confirmed = own.filter(p => p.type === "funding" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const refunded = own.filter(p => p.type === "refund" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const committed = own.filter(p => p.type === "creator_payment" && committedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
-        const platformFee = Number(c.platform_fee_amount || 0);\n        const deliveryBudget = Number(c.net_delivery_budget ?? Math.max(0, confirmed - refunded - platformFee));\n        return { campaign: c, confirmed, refunded, committed, platformFee, deliveryBudget, remaining: Math.max(0, deliveryBudget - committed) };
+        const platformFee = Number(c.platform_fee_amount || 0);
+        const deliveryBudget = Number(c.net_delivery_budget ?? Math.max(0, confirmed - refunded - platformFee));
+        return { campaign: c, confirmed, refunded, committed, platformFee, deliveryBudget, remaining: Math.max(0, deliveryBudget - committed) };
       }));
       setLoading(false);
     }
@@ -57,6 +59,8 @@ export default function AdvertiserBudget() {
     confirmed: a.confirmed + r.confirmed,
     committed: a.committed + r.committed,
     refunded: a.refunded + r.refunded,
+    platformFee: a.platformFee + r.platformFee,
+    deliveryBudget: a.deliveryBudget + r.deliveryBudget,
     remaining: a.remaining + r.remaining,
     planned: a.planned + Number(r.campaign.max_budget || 0)
   }), { confirmed: 0, committed: 0, refunded: 0, platformFee: 0, deliveryBudget: 0, remaining: 0, planned: 0 }), [rows]);
@@ -71,19 +75,23 @@ export default function AdvertiserBudget() {
         {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => window.location.reload()}>Retry budget</button></div>}
         {!error && <section className="statsGrid" aria-label="Budget totals">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : money(totals.confirmed)}</strong><small>Confirmed ledger entries only</small></div>
-          <div><b>PLATFORM COMMISSION</b><strong>{loading ? "—" : money(totals.platformFee)}</strong><small>Retained separately from delivery funds</small></div>\n          <div><b>NET DELIVERY BUDGET</b><strong>{loading ? "—" : money(totals.deliveryBudget)}</strong><small>Confirmed funding after commission and refunds</small></div>\n          <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released</small></div>
+          <div><b>PLATFORM COMMISSION</b><strong>{loading ? "—" : money(totals.platformFee)}</strong><small>Retained separately from delivery funds</small></div>
+          <div><b>NET DELIVERY BUDGET</b><strong>{loading ? "—" : money(totals.deliveryBudget)}</strong><small>Confirmed funding after commission and refunds</small></div>
+          <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released</small></div>
           <div><b>CONFIRMED REFUNDS</b><strong>{loading ? "—" : money(totals.refunded)}</strong><small>Refund ledger entries deducted</small></div>
-          <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(totals.remaining)}</strong><small>Funding less refunds and committed payouts</small></div>
+          <div><b>REMAINING DELIVERY BUDGET</b><strong>{loading ? "—" : money(totals.remaining)}</strong><small>Net delivery funds less committed Creator payouts</small></div>
           <div><b>PLANNED CAMPAIGN BUDGET</b><strong>{loading ? "—" : money(totals.planned)}</strong><small>Campaign limits, not deposited funds</small></div>
         </section>}
         {loading && <div className="successBox">Reconciling campaign funding and committed delivery…</div>}
         {!loading && !error && rows.length === 0 && <div className="notificationEmpty"><h2>No campaign budgets yet</h2><p>Create a campaign to start a budget ledger. A planned budget is not treated as funded money.</p><Link href="/advertiser/new">Create a campaign →</Link></div>}
         {!loading && !error && rows.length > 0 && <div className="opps">
-          {rows.map(({ campaign, confirmed, refunded, committed, remaining }) => (
+          {rows.map(({ campaign, confirmed, refunded, committed, platformFee, deliveryBudget, remaining }) => (
             <article key={campaign.id}>
               <div className="choiceRow"><b>{campaign.name}</b><span>{campaign.status.replaceAll("_", " ")}</span></div>
               <div className="statsGrid">
-                <div><b>GROSS CONFIRMED FUNDING</b><strong>{money(confirmed)}</strong></div>\n                <div><b>PLATFORM COMMISSION</b><strong>{money(platformFee)}</strong></div>\n                <div><b>NET DELIVERY BUDGET</b><strong>{money(deliveryBudget)}</strong></div>
+                <div><b>GROSS CONFIRMED FUNDING</b><strong>{money(confirmed)}</strong></div>
+                <div><b>PLATFORM COMMISSION</b><strong>{money(platformFee)}</strong></div>
+                <div><b>NET DELIVERY BUDGET</b><strong>{money(deliveryBudget)}</strong></div>
                 <div><b>CONFIRMED REFUNDS</b><strong>{money(refunded)}</strong></div>
                 <div><b>COMMITTED PAYOUTS</b><strong>{money(committed)}</strong></div>
                 <div><b>REMAINING DELIVERY BUDGET</b><strong>{money(remaining)}</strong></div>
