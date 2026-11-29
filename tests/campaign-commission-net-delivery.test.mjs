@@ -32,7 +32,7 @@ test("checkout quotes 10 percent commission and net delivery before payment", ()
   assert.match(advertiserCampaigns, /NET DELIVERY BUDGET/);
   assert.match(advertiserCampaigns, /PLATFORM COMMISSION/);
   assert.match(adminCampaigns, /Net delivery/);
-  assert.match(adminActivation, /positive net delivery budget before activation/);
+  assert.match(adminActivation, /Activation requires full gross funding, positive net delivery budget, admin approval/);
   assert.match(lifecyclePage, /Net delivery budget/);
   assert.match(lifecycleTypes, /net_delivery_budget: number/);
 });
