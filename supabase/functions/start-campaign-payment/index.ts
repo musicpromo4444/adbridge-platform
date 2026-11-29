@@ -56,6 +56,10 @@ Deno.serve(async(req:Request)=>{
  const {error:snapshotError}=await db.from("campaigns").update({platform_commission_rate:terms.platform_commission_rate,platform_fee_amount:terms.platform_fee_amount,net_delivery_budget:terms.net_delivery_budget}).eq("id",campaignId).eq("advertiser_id",user.id);
  if(snapshotError)return json({error:"Checkout was initialized, but funding terms could not be saved. Do not complete checkout; contact support."},500);
  const {error:paymentError}=await db.from("campaign_payments").insert({campaign_id:campaignId,amount:gross,type:"funding",status:"pending",provider:"paystack",provider_reference:reference,checkout_url:provider.data.authorization_url});
- if(paymentError)return json({error:"Checkout was initialized, but AdBridge could not save the pending payment. Do not complete checkout; contact support.",details:paymentError.message},500);
+ if(paymentError){
+  const {data:existing}=await db.from("campaign_payments").select("provider_reference,checkout_url,status").eq("campaign_id",campaignId).eq("type","funding").eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(existing?.checkout_url&&existing.provider_reference)return json({authorization_url:existing.checkout_url,reference:existing.provider_reference,reused:true,...terms});
+  return json({error:"A funding checkout is already being created. Wait briefly and try again; do not open multiple payment sessions."},409);
+ }
  return json({authorization_url:provider.data.authorization_url,reference,...terms});
 });
