@@ -32,7 +32,7 @@ export default function Reports(){
     {section:"Earnings",metric:"Held earnings",value:money(s.held_earnings)},
     {section:"Earnings",metric:"One-time onboarding reward (USD)",value:"$"+Number(s.onboarding_reward_usd||0).toFixed(2)},
     {section:"Earnings",metric:"Flat fee per withdrawal (USD)",value:"$"+Number(s.withdrawal_fee_usd||1).toFixed(2)},
-    {section:"Earnings",metric:"Approximate flat fee (NGN)",value:money(s.withdrawal_fee_ngn)},
+    {section:"Earnings",metric:"Approximate flat fee (NGN)",value:s.withdrawal_fee_ngn==null?"FX not configured":money(s.withdrawal_fee_ngn)},
     {section:"Earnings",metric:"Gross withdrawals paid",value:money(s.withdrawals_paid_gross)},
     {section:"Earnings",metric:"Net withdrawals paid",value:money(s.withdrawals_paid)},
     {section:"Earnings",metric:"First / later withdrawal minimum (USD)",value:"$"+String(s.minimum_withdrawal_usd||50)}
