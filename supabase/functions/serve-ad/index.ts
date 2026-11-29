@@ -40,7 +40,7 @@ Deno.serve(async(req:Request)=>{
   if((startsAt!==null&&(!Number.isFinite(startsAt)||startsAt>currentTime))||(endsAt!==null&&(!Number.isFinite(endsAt)||endsAt<currentTime)))continue;
   const {data:application}=await db.from("publisher_campaigns").select("id,status,selected_platform,selected_format").eq("id",p.publisher_application_id).eq("publisher_id",property.publisher_id).eq("campaign_id",p.campaign_id).eq("selected_property_id",propertyId).eq("status","approved").maybeSingle();
   if(!application||application.selected_platform!==platform||application.selected_format!==format)continue;
-  const {data:campaign}=await db.from("campaigns").select("id,status").eq("id",p.campaign_id).in("status",["funded","active"]).maybeSingle();
+  const {data:campaign}=await db.from("campaigns").select("id,status").eq("id",p.campaign_id).eq("status","active").maybeSingle();
   if(!campaign)continue;
   ads.push({placement_id:p.id,placement_key:p.placement_key,campaign_id:p.campaign_id,name:p.name,format:p.format,creative_url:safeHttpUrl(p.creative_asset_url),destination_url:safeHttpUrl(p.action_url),description:p.description,frequency_cap:p.frequency_cap});
  }

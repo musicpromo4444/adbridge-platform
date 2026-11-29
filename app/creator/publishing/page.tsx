@@ -25,7 +25,7 @@ export default function CreatorPublishing(){
   if(!supabase){setError("AdBridge database is not connected.");setLoading(false);return}
   const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile}=await supabase.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(profile?.role==="creator"&&!profile.verified){window.location.href="/creator/verification";return}
   const [c,t,f,p,a]=await Promise.all([
-   supabase.from("campaigns").select("id,name,goal,platform,status").in("status",["active","funded"]).order("created_at",{ascending:false}),
+   supabase.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
    supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
    supabase.from("campaign_formats").select("campaign_id,format,status,requirements"),
    supabase.from("publisher_properties").select("id,property_type,name,url,platforms,ad_formats,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),

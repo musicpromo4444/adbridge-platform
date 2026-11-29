@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
 
   if (placement.campaign_id) {
     const { data: campaign } = await db.from("campaigns").select("status").eq("id", placement.campaign_id).maybeSingle();
-    if (!campaign || !["funded", "active"].includes(campaign.status)) return json({ recorded: false, reason: "campaign_not_active" });
+    if (!campaign || campaign.status !== "active") return json({ recorded: false, reason: "campaign_not_active" });
   }
 
   let signedPublisherEvent = false;
