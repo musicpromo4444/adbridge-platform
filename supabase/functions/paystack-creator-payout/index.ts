@@ -49,7 +49,24 @@ Deno.serve(async(req:Request)=>{
  if(pm.payout_method!=="bank_transfer"||String(pm.country_code).toUpperCase()!=="NG"||String(pm.currency_code).toUpperCase()!=="NGN"){const reason="Paystack automatic transfers currently support Nigerian NGN bank accounts only. Use the manual international payout workflow for this destination.";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
  if(!pm.account_holder||!pm.account_number||!pm.routing_code){const reason="The Creator must select a Nigerian bank and save the bank code, account holder and account number before transfer.";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
  if(!Number.isFinite(Number(w.net_amount))||Number(w.net_amount)<=0){const reason="Net transfer amount is invalid";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
- const recipientResponse=await fetch("https://api.paystack.co/transferrecipient",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({type:"nuban",name:pm.account_holder,account_number:pm.account_number,bank_code:pm.routing_code,currency:"NGN",description:"AdBridge Creator withdrawal "+withdrawalId})});
+ const resolveUrl=new URL("https://api.paystack.co/bank/resolve");
+ resolveUrl.searchParams.set("account_number",String(pm.account_number));
+ resolveUrl.searchParams.set("bank_code",String(pm.routing_code));
+ const resolveResponse=await fetch(resolveUrl.toString(),{headers:{Authorization:"Bearer "+secret,Accept:"application/json"}});
+ const resolvePayload=await resolveResponse.json().catch(()=>({}));
+ if(!resolveResponse.ok||!resolvePayload.status||!resolvePayload.data?.account_name){
+  const reason=String(resolvePayload.message||"Paystack could not verify the Nigerian bank account");
+  await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
+  return json({error:reason},422);
+ }
+ const normalizeName=(value:string)=>value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const savedName=normalizeName(String(pm.account_holder)),resolvedName=normalizeName(String(resolvePayload.data.account_name));
+ if(savedName!==resolvedName&&!resolvedName.includes(savedName)&&!savedName.includes(resolvedName)){
+  const reason="The saved account holder name does not match the name returned by Paystack. Ask the Creator to correct their payout details before retrying.";
+  await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
+  return json({error:reason,resolved_account_name:resolvePayload.data.account_name},422);
+ }
+ const recipientResponse=await fetch("https://api.paystack.co/transferrecipient",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({type:"nuban",name:String(resolvePayload.data.account_name),account_number:pm.account_number,bank_code:pm.routing_code,currency:"NGN",description:"AdBridge Creator withdrawal "+withdrawalId})});
  const recipientPayload=await recipientResponse.json().catch(()=>({}));
  if(!recipientResponse.ok||!recipientPayload.status||!recipientPayload.data?.recipient_code){
   const reason=String(recipientPayload.message||"Paystack could not create a transfer recipient");
