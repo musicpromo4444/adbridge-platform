@@ -104,3 +104,29 @@ BEGIN
   );
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_set_campaign_stop_fee_policy(p_pause_fee_percent numeric, p_close_fee_percent numeric)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public', 'private', 'pg_temp'
+AS $function$
+BEGIN
+  IF private.current_user_profile_role()<>'admin' THEN RAISE EXCEPTION 'Administrator access required' USING errcode='42501'; END IF;
+  IF p_pause_fee_percent IS NULL OR p_close_fee_percent IS NULL OR p_pause_fee_percent<>0 OR p_close_fee_percent<>0 THEN
+    RAISE EXCEPTION 'Pause is always free. Closure retention is fixed by verified-delivery tiers and cannot be manually overridden.' USING errcode='22023';
+  END IF;
+  INSERT INTO public.campaign_stop_fee_policy(id,pause_fee_percent,close_fee_percent,updated_by,updated_at)
+  VALUES(1,0,0,auth.uid(),now())
+  ON CONFLICT(id) DO UPDATE SET pause_fee_percent=0,close_fee_percent=0,updated_by=auth.uid(),updated_at=now();
+  RETURN jsonb_build_object('ok',true,'pause_fee_percent',0,'close_fee_percent',0,
+    'retention_tiers',jsonb_build_array(
+      jsonb_build_object('delivery_min',20,'retention_percent',30),
+      jsonb_build_object('delivery_min',30,'retention_percent',40),
+      jsonb_build_object('delivery_min',40,'retention_percent',50),
+      jsonb_build_object('delivery_min',50,'retention_percent',70),
+      jsonb_build_object('delivery_min',60,'retention_percent',80),
+      jsonb_build_object('delivery_min',70,'retention_percent',90),
+      jsonb_build_object('delivery_min',80,'retention_percent',100)));
+END;
+$function$;
