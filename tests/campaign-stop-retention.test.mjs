@@ -5,12 +5,15 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile(new URL("../supabase/migrations/20261129074246_campaign_stop_retention_by_verified_delivery.sql", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/advertiser/campaigns/page.tsx", import.meta.url), "utf8");
 const adminSettings = await readFile(new URL("../app/admin/settings/page.tsx", import.meta.url), "utf8");
+const customCpaMigration = await readFile(new URL("../supabase/migrations/20261129075500_count_custom_cpa_actions_for_retention.sql", import.meta.url), "utf8");
 
 test("campaign cancellation retention is tiered by verified delivery progress", () => {
   for (const [threshold, percent] of [[20,30],[30,40],[40,50],[50,70],[60,80],[70,90],[80,100]]) {
     assert.match(migration, new RegExp(">=\\s*" + threshold + "[\\s\\S]*" + percent + "::numeric"));
   }
   assert.match(migration, /campaign_cancellation_retention_percent/);
+  assert.match(customCpaMigration, /source_table='cpa_conversion_events'[\s\S]*a\.verified=true and a\.risk_status='low'/i);
+  assert.doesNotMatch(customCpaMigration, /source_table='cpa_conversion_events'[\s\S]*event_type='conversion'/i);
   assert.match(migration, /metric_status='verified'/);
   assert.match(migration, /a\.verified\s*=\s*true and a\.risk_status\s*=\s*'low'/i);
 });
