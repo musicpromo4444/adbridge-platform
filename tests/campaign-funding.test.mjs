@@ -14,10 +14,15 @@ test("start function derives advertiser and amount from the owned draft campaign
   assert.match(start,/eq\("advertiser_id",user\.id\)/);
   assert.match(start,/c\.status!=="draft"/);
   assert.match(start,/Number\(c\.funded_amount\|\|0\)>0/);
-  assert.match(start,/const amount=Number\(c\.max_budget\|\|0\)/);
-  assert.match(start,/amount:Math\.round\(amount\*100\)/);
+  assert.match(start,/const gross=Number\(c\.max_budget\|\|0\)/);
+  assert.match(start,/amount:Math\.round\(gross\*100\)/);
+  assert.match(start,/preview/);
+  assert.match(start,/expected_quote/);
+  assert.match(start,/platform_commission_rate/);
+  assert.match(start,/platform_fee_amount/);
+  assert.match(start,/net_delivery_budget/);
   assert.match(start,/type:"funding",status:"pending",provider:"paystack"/);
-  assert.match(start,/checkout_url:data\.data\.authorization_url/);
+  assert.match(start,/checkout_url:provider\.data\.authorization_url/);
   assert.match(start,/pendingPayment\?\.checkout_url/);
   assert.doesNotMatch(start,/body\.amount|body\.max_budget/);
 });
