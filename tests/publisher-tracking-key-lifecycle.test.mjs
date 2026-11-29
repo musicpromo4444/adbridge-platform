@@ -72,7 +72,7 @@ test("publisher integration UI exposes real status, rotation, and revocation act
 });
 
 test("publisher integration guide documents the lifecycle and one-time secret response", () => {
-  assert.match(docs, /"action": "status"/);
+  assert.match(docs, /"action":"status"/);
   assert.match(docs, /"action": "revoke"/);
   assert.match(docs, /never return `secret_value`/i);
   assert.match(docs, /audit record/i);
