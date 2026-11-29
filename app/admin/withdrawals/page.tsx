@@ -74,8 +74,8 @@ export default function Withdrawals(){
   const{data,error:e}=await supabase.functions.invoke("paystack-creator-payout",{body:{withdrawal_id:id}});
   if(e||data?.error){setError(data?.error||e?.message||"Paystack transfer could not be started.");setBusy("");await load();return}
   if(data?.status==="paid")setMessage("Paystack transfer completed and the withdrawal was marked paid.");
-  else if(data?.already_started) setMessage("A Paystack transfer is already "+data.status+". Do not start another transfer.");
-  else setMessage("Paystack transfer submitted. It will be marked paid only after Paystack confirms success.");
+  else if(data?.already_started) setMessage(data?.message||("A Paystack transfer is already "+data.status+". Do not start another transfer."));
+  else setMessage(data?.message||"Paystack transfer submitted. It will be marked paid only after Paystack confirms success.");
   await load();setBusy("");
  }
  async function update(id:string,status:"approved"|"rejected"|"paid"){
