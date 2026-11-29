@@ -1,0 +1,9 @@
+do $$
+declare v_definition text;
+ v_old text:=E'v_result:=jsonb_set(v_result,''{totals}'',\n  coalesce(v_result->''totals'',''{}''::jsonb)||jsonb_build_object(\n   ''onboarding_rewards_usd'',v_reward_usd,\n   ''onboarding_rewards_ngn'',v_reward_ngn\n  ),true);';
+ v_new text:=E'v_result:=jsonb_set(v_result,''{totals}'',\n  coalesce(v_result->''totals'',''{}''::jsonb)||jsonb_build_object(\n   ''onboarding_rewards_usd'',v_reward_usd,\n   ''onboarding_rewards_ngn'',v_reward_ngn,\n   ''withdrawal_fees_committed_ngn'',(select coalesce(sum(fee_amount),0) from public.creator_withdrawals where status in (''pending'',''approved'')),\n   ''withdrawal_fees_paid_ngn'',(select coalesce(sum(fee_amount),0) from public.creator_withdrawals where status=''paid''),\n   ''withdrawal_fees_committed_usd'',(select coalesce(sum(fee_amount_usd),0) from public.creator_withdrawals where status in (''pending'',''approved'')),\n   ''withdrawal_fees_paid_usd'',(select coalesce(sum(fee_amount_usd),0) from public.creator_withdrawals where status=''paid''),\n   ''withdrawal_net_committed_ngn'',(select coalesce(sum(net_amount),0) from public.creator_withdrawals where status in (''pending'',''approved'')),\n   ''withdrawal_net_paid_ngn'',(select coalesce(sum(net_amount),0) from public.creator_withdrawals where status=''paid''),\n   ''withdrawal_net_committed_usd'',(select coalesce(sum(amount_usd-fee_amount_usd),0) from public.creator_withdrawals where status in (''pending'',''approved'')),\n   ''withdrawal_net_paid_usd'',(select coalesce(sum(amount_usd-fee_amount_usd),0) from public.creator_withdrawals where status=''paid'')\n  ),true);';
+begin
+ v_definition:=pg_get_functiondef('public.admin_financial_reconciliation()'::regprocedure);
+ if position(v_old in v_definition)=0 then raise exception 'Financial reconciliation totals marker not found';end if;
+ execute replace(v_definition,v_old,v_new);
+end $$;
