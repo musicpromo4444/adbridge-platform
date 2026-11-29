@@ -80,6 +80,7 @@ Deno.serve(async(req:Request)=>{
   const verify=await fetch("https://api.paystack.co/transfer/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+secret}});
   const verified=await verify.json().catch(()=>({}));if(verify.ok&&verified.status&&verified.data){transferPayload=verified;transferOk=true;}
  }
+ if(!transferOk&&String(transferPayload.message||"").toLowerCase().includes("duplicate"))return json({ok:true,status:"initiating",reference,message:"Paystack reported this reference as a duplicate, but its transfer status could not be verified. Do not retry or send another payment; check this reference in the Paystack dashboard."});
  if(!transferOk){
   const reason=String(transferPayload.message||"Paystack transfer failed");
   await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
