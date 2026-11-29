@@ -22,7 +22,7 @@ function first<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? value[0] || null : value;
 }
 
-export default function PublisherApplications() {
+export default function CreatorPlacementApplications() {
   const [rows, setRows] = useState<Application[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [filter, setFilter] = useState("applied");
@@ -45,7 +45,7 @@ export default function PublisherApplications() {
         .select("id,publisher_id,property_type,name,url,app_identifier,platforms,ad_formats,verified")
         .order("created_at", { ascending: false }),
     ]);
-    if (queryError) setError("Could not load publisher applications: " + queryError.message);
+    if (queryError) setError("Could not load Creator placement applications: " + queryError.message);
     else setRows((data || []) as unknown as Application[]);
     if (propertyError) setError("Could not load Creator properties: " + propertyError.message);
     else setProperties((propertyRows || []) as Property[]);
@@ -81,7 +81,7 @@ export default function PublisherApplications() {
     if (rpcError) setError("Could not update property verification: " + rpcError.message);
     else {
       setProperties(current => current.map(item => item.id === property.id ? { ...item, verified: !item.verified } : item));
-      setMessage(property.verified ? "Publisher property verification removed." : "Publisher property verified.");
+      setMessage(property.verified ? "Creator property verification removed." : "Creator property verified.");
     }
     setBusy("");
   }
@@ -105,7 +105,7 @@ export default function PublisherApplications() {
       </div>
       {error && <div className="successBox">{error}</div>}
       {message && <div className="successBox">✓ {message}</div>}
-      {loading ? <div className="successBox">Loading publisher applications…</div> :
+      {loading ? <div className="successBox">Loading Creator placement applications…</div> :
         <div className="opps">
           {filtered.map(row => {
             const campaign = first(row.campaigns);
