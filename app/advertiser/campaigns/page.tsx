@@ -16,6 +16,9 @@ type Campaign = {
   payment_method: string | null;
   payment_rate: number | null;
   funded_amount: number | null;
+  platform_commission_rate: number | null;
+  platform_fee_amount: number | null;
+  net_delivery_budget: number | null;
   completion_reason: string | null;
   completed_at: string | null;
   created_at: string;
@@ -68,7 +71,7 @@ export default function Campaigns() {
     }
     const { data, error: queryError } = await supabase
       .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,completion_reason,completed_at,created_at")
+      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,completion_reason,completed_at,created_at")
       .eq("advertiser_id", user.id)
       .order("created_at", { ascending: false });
     if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
@@ -220,8 +223,10 @@ export default function Campaigns() {
                   <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"}</p>
                   <p>{pretty(c.payment_method)} · {money(c.payment_rate)} per result</p>
                   <div className="statsGrid">
-                    <div><b>MAXIMUM BUDGET</b><strong>{money(c.max_budget)}</strong></div>
-                    <div><b>CONFIRMED FUNDING</b><strong>{money(c.funded_amount)}</strong></div>
+                    <div><b>GROSS BUDGET</b><strong>{money(c.max_budget)}</strong></div>
+                    <div><b>PLATFORM COMMISSION ({Number(c.platform_commission_rate || 0)}%)</b><strong>{money(c.platform_fee_amount)}</strong></div>
+                    <div><b>NET DELIVERY BUDGET</b><strong>{money(c.net_delivery_budget)}</strong></div>
+                    <div><b>CONFIRMED GROSS FUNDING</b><strong>{money(c.funded_amount)}</strong></div>
                     <div><b>TARGET RESULTS</b><strong>{Number(c.desired_results || 0).toLocaleString("en-NG")}</strong></div>
                   </div>
                   <div className="choiceRow">
