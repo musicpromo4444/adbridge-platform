@@ -29,6 +29,7 @@ export default function Advertiser() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [budgetRows, setBudgetRows] = useState<BudgetSummary[]>([]);
+  const [budgetReady, setBudgetReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -88,7 +89,8 @@ export default function Advertiser() {
 
     setCampaigns(owned);
     setSubmissions(submissionRows);
-    if (!budgetResult.error) setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
+    if (!budgetResult.error) { setBudgetRows((budgetResult.data || []) as BudgetSummary[]); setBudgetReady(true); }
+    else setError("Campaigns loaded, but confirmed budget balances could not be verified.");
     setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
     setUpdatedAt(new Date());
     setLoading(false);
@@ -139,9 +141,9 @@ export default function Advertiser() {
       <section className="statsGrid" aria-label="Campaign overview">
         <div><b>CAMPAIGNS</b><strong>{loading ? "—" : stats.total}</strong><small>All your campaigns</small></div>
         <div><b>ACTIVE</b><strong>{loading ? "—" : stats.active}</strong><small>Currently running</small></div>
-        <div><b>FUNDS CONFIRMED</b><strong>{loading ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
-        <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>
-        <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
+        <div><b>FUNDS CONFIRMED</b><strong>{loading || !budgetReady ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
+        <div><b>REMAINING FUNDED BUDGET</b><strong>{loading || !budgetReady ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>
+        <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading || !budgetReady ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
         <div><b>AWAITING REVIEW</b><strong>{loading ? "—" : stats.awaitingReview}</strong><small>Submissions awaiting AdBridge</small></div>
         <div><b>APPROVED WORK</b><strong>{loading ? "—" : stats.approved}</strong><small>Submissions approved by review</small></div>
       </section>
