@@ -16,7 +16,7 @@ export default function Reports(){
   const{data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError||!profile?.role){setError("Your account role could not be confirmed.");setLoading(false);return}
   const accountRole=String(profile.role);setRole(accountRole);let report:ReportRow[]=[];
-  if(accountRole==="creator"||accountRole==="publisher"){
+  if(accountRole==="creator"){
    const[a,e]=await Promise.all([supabase.rpc("get_creator_measurement_summary"),supabase.rpc("get_creator_earnings_summary")]);
    if(a.error||e.error){setError("Creator report data could not be loaded.");setLoading(false);return}
    const m=(a.data||{}) as Record<string,unknown>,s=(e.data||{}) as Record<string,unknown>;
@@ -52,10 +52,11 @@ export default function Reports(){
  }void load();return()=>{live=false}},[]);
  const sections=useMemo(()=>Array.from(new Set(rows.map(r=>r.section))),[rows]);
  function exportCsv(){const lines=[["Section","Metric","Value"],...rows.map(r=>[r.section,r.metric,r.value])];const csv="\uFEFF"+lines.map(row=>row.map(csvCell).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="adbridge-report-"+role+"-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
+ function exportExcel(){const table=[["Section","Metric","Value"],...rows.map(r=>[r.section,r.metric,r.value])];const xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="AdBridge Report"><Table>'+table.map(row=>"<Row>"+row.map(value=>'<Cell><Data ss:Type="String">'+String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")+'</Data></Cell>').join("")+"</Row>").join("")+"</Table></Worksheet></Workbook>";const url=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="adbridge-report-"+role+"-"+new Date().toISOString().slice(0,10)+".xls";a.click();URL.revokeObjectURL(url);}
  return <main className="formPage"><Link href={role==="admin"?"/admin":role==="advertiser"?"/advertiser":"/creator"} className="back">← Dashboard</Link><div className="formCard wide">
   <span className="eyebrow">ADBRIDGE REPORTS</span><h1>Your activity. <em>Clearly reported.</em></h1><p>{role==="admin"?"Platform-wide financial reconciliation and exception reporting.":role==="advertiser"?"Your campaign delivery, verified results and funding only.":"Your verified campaign activity and earnings only."}</p>
   {loading&&<div className="successBox">Generating your report…</div>}{error&&<div className="successBox" role="alert">{error}</div>}
-  {!loading&&!error&&<><div className="choiceRow"><button className="primary" onClick={exportCsv}>Export Excel-compatible CSV ↓</button><button className="secondary" onClick={()=>window.print()}>Print / Save PDF</button></div><p className="fieldHint">Generated {generated}. CSV files open in Microsoft Excel and other spreadsheet apps. Use Print → Save as PDF for a PDF copy.</p>
+  {!loading&&!error&&<><div className="choiceRow"><button className="primary" onClick={exportExcel}>Export Excel workbook ↓</button><button className="secondary" onClick={exportCsv}>Export CSV ↓</button><button className="secondary" onClick={()=>window.print()}>Print / Save PDF</button></div><p className="fieldHint">Generated {generated}. Excel workbook and CSV exports are available. Use Print → Save as PDF for a PDF copy.</p>
   {sections.map(section=><section className="quick" key={section}><h2>{section}</h2><div className="opps">{rows.filter(r=>r.section===section).map((r,i)=><article key={r.metric+i}><b>{r.metric}</b><h3>{r.value}</h3></article>)}</div></section>)}
   {!rows.length&&<div className="successBox">No report data is available yet.</div>}</>}
  </div></main>
