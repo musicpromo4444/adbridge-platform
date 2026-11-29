@@ -56,7 +56,8 @@ export default function CreatorPublishing(){
   if(!supabase)return;const{data:{user}}=await supabase.auth.getUser();if(!user)return;
   if(!propertyName.trim()||!propertyUrl.trim()){setError("Add a property name and URL.");return}
   if(!propertyFormatsSelected.length){setError("Select the ad formats this property supports.");return}
-  try{const url=new URL(propertyUrl.trim());if(!["http:","https:"].includes(url.protocol))throw new Error()}catch{setError("Use a valid http or https website or app-store listing URL.");return}\n  if(["android_app","ios_app"].includes(propertyType)&&!(/^[A-Za-z0-9][A-Za-z0-9._-]{1,254}$/.test(appIdentifier.trim()))){setError("Enter the native Android package name or iOS bundle identifier, e.g. com.example.app.");return}
+  try{const url=new URL(propertyUrl.trim());if(!["http:","https:"].includes(url.protocol))throw new Error()}catch{setError("Use a valid http or https website or app-store listing URL.");return}
+  if(["android_app","ios_app"].includes(propertyType)&&!(/^[A-Za-z0-9][A-Za-z0-9._-]{1,254}$/.test(appIdentifier.trim()))){setError("Enter the native Android package name or iOS bundle identifier, e.g. com.example.app.");return}
   setSaving(true);setError("");setMessage("");
   const payload={property_type:propertyType,name:propertyName.trim(),url:propertyUrl.trim(),app_identifier:["android_app","ios_app"].includes(propertyType)?appIdentifier.trim():null,platforms:[propertyType],ad_formats:propertyFormatsSelected};
   const result=editingId?await supabase.from("publisher_properties").update(payload).eq("id",editingId).eq("publisher_id",user.id):await supabase.from("publisher_properties").insert({...payload,publisher_id:user.id});
