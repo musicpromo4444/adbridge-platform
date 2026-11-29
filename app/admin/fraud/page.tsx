@@ -34,7 +34,7 @@ export default function FraudReview(){
   ]);
   if(e){setError(e.message||"Could not load fraud flags.");setFlags([]);}
   else setFlags((data?.flags||[]) as Flag[]);
-  if(!healthError&&healthData)setHealth(healthData as Health);
+  if(healthError)setError(healthError.message||"Fraud health metrics could not be loaded.");else if(healthData)setHealth(healthData as Health);
   setLoading(false);
  },[filter]);
  useEffect(()=>{void load()},[load]);
@@ -78,7 +78,7 @@ export default function FraudReview(){
     <div><b>Conversion events · 24h</b><strong>{loading?"—":health.conversion_events_24h}</strong><small>Verified postbacks</small></div>
    </div>
    <div className="infoBox"><b>Fraud scoring and payment holds</b><p>Automation/headless signals score 70+ (blocked). Shared IP velocity of 15 clicks in 10 minutes and visitor velocity of 20 in 10 minutes score for review; 50 visitor events or 60 IP events score critical. Viewability requires rendered, at least 50% in view and 1 second visible. Video playback events require playback evidence; platform API metrics are assessed for abnormal growth. CPM and CPC payout functions now require low-risk verified assessments and no open fraud hold.</p></div>
-   <div className="choiceRow">{(["open","reviewing","resolved","dismissed","all"] as Status[]).map(s=><button key={s} className={filter===s?"primary":"secondary"} onClick={()=>setFilter(s)}>{s[0].toUpperCase()+s.slice(1)}</button>)}</div>
+   <div className="choiceRow"><button className="secondary" disabled={loading} onClick={()=>void load()}>{loading?"Refreshing…":"Refresh fraud queue"}</button>{(["open","reviewing","resolved","dismissed","all"] as Status[]).map(s=><button key={s} className={filter===s?"primary":"secondary"} onClick={()=>setFilter(s)}>{s[0].toUpperCase()+s.slice(1)}</button>)}</div>
    {error&&<div className="successBox" role="alert">{error}</div>}
    {message&&<div className="successBox">✓ {message}</div>}
    {loading?<div className="successBox">Loading fraud flags…</div>:flags.length?<div className="opps">
