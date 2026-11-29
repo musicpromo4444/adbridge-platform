@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Property = { id: string; name: string; property_type: string; url: string | null; verified: boolean; platforms: string[]; ad_formats: string[] };
+type Property = { id: string; name: string; property_type: string; url: string | null; app_identifier: string | null; verified: boolean; platforms: string[]; ad_formats: string[] };
 type KeyStatus = { has_key: boolean; active: boolean; key_version: number | null; rotated_at: string | null; revoked_at: string | null; property_verified: boolean };
 
 export default function PublisherIntegration() {
@@ -51,7 +51,7 @@ export default function PublisherIntegration() {
       }
       const { data, error: queryError } = await supabase
         .from("publisher_properties")
-        .select("id,name,property_type,url,verified,platforms,ad_formats")
+        .select("id,name,property_type,url,app_identifier,verified,platforms,ad_formats")
         .eq("publisher_id", user.id)
         .order("created_at", { ascending: false });
       if (!live) return;
@@ -118,11 +118,11 @@ const { ads } = await response.json();
 
   return (
     <main className="formPage">
-      <Link href="/publisher" className="back">← Creator Workspace</Link>
+      <Link href="/creator/publishing" className="back">← Creator Workspace</Link>
       <div className="formCard wide">
         <span className="eyebrow">WEBSITE & APP TRACKING INTEGRATION</span>
         <h1>Connect your inventory to <em>AdBridge tracking.</em></h1>
-        <p>Website and app publishers send ad events from their own server. AdBridge checks property ownership, event signatures, duplicate IDs and fraud signals before events can qualify for payment.</p>
+        <p>Creators send website and app ad events from their own server. AdBridge checks property ownership, event signatures, duplicate IDs and fraud signals before events can qualify for payment.</p>
 
         {loading && <div className="successBox">Loading your website and app properties…</div>}
         {error && <div className="successBox" role="alert">{error}</div>}
@@ -138,7 +138,7 @@ const { ads } = await response.json();
             {selected && (
               <div className="infoBox">
                 <b>{selected.name}</b>
-                <p>{selected.property_type} · {selected.url || "No public URL saved"}</p>
+                <p>{selected.property_type} · {selected.url || "No public listing URL saved"}</p>{["android_app","ios_app"].includes(selected.property_type)&&<p><b>App identifier:</b> {selected.app_identifier||"Not configured — edit your property in Creator Workspace."}</p>}
                 <p>Only the verified owner can issue a signing key for this property.</p>
               </div>
             )}            {selected && (
@@ -204,12 +204,12 @@ const { ads } = await response.json();
             <li>Use a unique event ID for every event. Duplicate events are rejected; browser-only telemetry is not automatically payable.</li>
           </ol>
           <p>Supported event types include impression, click, video_view, install and conversion. Only events that pass AdBridge's verification and fraud assessment can qualify for publisher earnings.</p>
-          <Link href="/publisher/applications">View campaign application decisions →</Link>
+          <Link href="/creator/publishing/applications">View campaign application decisions →</Link>
         </div>
         <div className="infoBox">
           <b>Technical reference</b>
           <p>The complete signing contract and example payloads are maintained in the AdBridge repository.</p>
-          <a href="https://github.com/musicpromo4444/adbridge-platform/blob/main/docs/publisher-event-signing.md" target="_blank" rel="noreferrer">Open publisher event signing guide ↗</a>
+          <a href="https://github.com/musicpromo4444/adbridge-platform/blob/main/docs/publisher-event-signing.md" target="_blank" rel="noreferrer">Open Creator event signing guide ↗</a>
         </div>
       </div>
     </main>

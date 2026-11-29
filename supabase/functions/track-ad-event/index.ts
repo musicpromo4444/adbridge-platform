@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
   let signedPublisherEvent = false;
   if (placement.publisher_property_id) {
     const { data: property } = await db.from("publisher_properties")
-      .select("publisher_id,property_type,url,verified")
+      .select("publisher_id,property_type,url,app_identifier,verified")
       .eq("id", placement.publisher_property_id).maybeSingle();
     if (!property || !property.verified || property.publisher_id !== placement.publisher_id) {
       return json({ error: "Publisher property is not verified for this placement" }, 403);
@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
       }
     } else {
       const appId = (req.headers.get("x-adbridge-app-id") || "").trim().toLowerCase();
-      const registeredId = String(property.url || "").trim().toLowerCase();
+      const registeredId = String(property.app_identifier || property.url || "").trim().toLowerCase();
       if (!appId || !registeredId || appId !== registeredId) return json({ error: "App identifier does not match the verified publisher property" }, 403);
     }
   }

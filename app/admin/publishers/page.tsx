@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Property = { id: string; publisher_id: string; property_type: string; name: string; url: string | null; platforms: string[]; ad_formats: string[]; verified: boolean };
+type Property = { id: string; publisher_id: string; property_type: string; name: string; url: string | null; app_identifier: string | null; platforms: string[]; ad_formats: string[]; verified: boolean };
 
 type Application = {
   id: string;
@@ -22,7 +22,7 @@ function first<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? value[0] || null : value;
 }
 
-export default function PublisherApplications() {
+export default function CreatorPlacementApplications() {
   const [rows, setRows] = useState<Application[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
   const [filter, setFilter] = useState("applied");
@@ -42,12 +42,12 @@ export default function PublisherApplications() {
         .select("id,selected_property_id,campaign_id,publisher_id,selected_platform,selected_format,status,applied_at,campaigns(name),profiles(display_name,email)")
         .order("applied_at", { ascending: false }),
       supabase.from("publisher_properties")
-        .select("id,publisher_id,property_type,name,url,platforms,ad_formats,verified")
+        .select("id,publisher_id,property_type,name,url,app_identifier,platforms,ad_formats,verified")
         .order("created_at", { ascending: false }),
     ]);
-    if (queryError) setError("Could not load publisher applications: " + queryError.message);
+    if (queryError) setError("Could not load Creator placement applications: " + queryError.message);
     else setRows((data || []) as unknown as Application[]);
-    if (propertyError) setError("Could not load publisher properties: " + propertyError.message);
+    if (propertyError) setError("Could not load Creator properties: " + propertyError.message);
     else setProperties((propertyRows || []) as Property[]);
     setLoading(false);
   }
@@ -65,7 +65,7 @@ export default function PublisherApplications() {
     });
     if (rpcError || data?.error) setError(rpcError?.message || data?.error || "Application could not be updated.");
     else {
-      setMessage(status === "approved" ? "Publisher application approved." : "Publisher application rejected.");
+      setMessage(status === "approved" ? "Creator placement approved." : "Creator placement rejected.");
       await load();
     }
     setBusy("");
@@ -81,7 +81,7 @@ export default function PublisherApplications() {
     if (rpcError) setError("Could not update property verification: " + rpcError.message);
     else {
       setProperties(current => current.map(item => item.id === property.id ? { ...item, verified: !item.verified } : item));
-      setMessage(property.verified ? "Publisher property verification removed." : "Publisher property verified.");
+      setMessage(property.verified ? "Creator property verification removed." : "Creator property verified.");
     }
     setBusy("");
   }
@@ -89,9 +89,9 @@ export default function PublisherApplications() {
   return <main className="formPage">
     <Link href="/admin" className="back">← Admin</Link>
     <div className="formCard wide">
-      <span className="eyebrow">ADMIN · PUBLISHER APPLICATIONS</span>
-      <h1>Review publisher <em>inventory.</em></h1>
-      <p>Check the publisher's selected platform and delivery format before approving access to a campaign.</p>
+      <span className="eyebrow">ADMIN · CREATOR WEBSITE/APP APPLICATIONS</span>
+      <h1>Review Creator <em>inventory.</em></h1>
+      <p>Check the Creator's selected platform and delivery format before approving access to a campaign.</p>
       <div className="statsGrid">
         <div><b>Awaiting review</b><strong>{rows.filter(x => x.status === "applied").length}</strong></div>
         <div><b>Approved</b><strong>{rows.filter(x => x.status === "approved").length}</strong></div>
@@ -105,7 +105,7 @@ export default function PublisherApplications() {
       </div>
       {error && <div className="successBox">{error}</div>}
       {message && <div className="successBox">✓ {message}</div>}
-      {loading ? <div className="successBox">Loading publisher applications…</div> :
+      {loading ? <div className="successBox">Loading Creator placement applications…</div> :
         <div className="opps">
           {filtered.map(row => {
             const campaign = first(row.campaigns);
@@ -113,34 +113,34 @@ export default function PublisherApplications() {
             return <article key={row.id}>
               <b>{row.status.toUpperCase()}</b>
               <h3>{campaign?.name || "Campaign"}</h3>
-              <p>Publisher: {publisher?.display_name || "Unnamed publisher"} · {publisher?.email || row.publisher_id}</p>
+              <p>Creator: {publisher?.display_name || "Unnamed creator"} · {publisher?.email || row.publisher_id}</p>
               <p>Platform: {row.selected_platform || "Not specified"} · Format: {row.selected_format || "Not specified"}</p>
               <p>Selected property: {properties.find(property => property.id === row.selected_property_id)?.name || "Legacy application — no property selected"}</p>
-              {properties.find(property => property.id === row.selected_property_id)?.url && <a href={properties.find(property => property.id === row.selected_property_id)?.url || "#"} target="_blank" rel="noreferrer">Review publisher property ↗</a>}
+              {properties.find(property => property.id === row.selected_property_id)?.url && <a href={properties.find(property => property.id === row.selected_property_id)?.url || "#"} target="_blank" rel="noreferrer">Review Creator property ↗</a>}
               <small>Applied {new Date(row.applied_at).toLocaleString()}</small>
               {row.status === "applied" && <div className="choiceRow">
-                <button className="primary" disabled={!!busy} onClick={() => void decide(row, "approved")}>{busy === row.id ? "Saving…" : "Approve publisher"}</button>
+                <button className="primary" disabled={!!busy} onClick={() => void decide(row, "approved")}>{busy === row.id ? "Saving…" : "Approve Creator placement"}</button>
                 <button className="secondary" disabled={!!busy} onClick={() => void decide(row, "rejected")}>Reject</button>
               </div>}
             </article>;
           })}
-          {!filtered.length && <div className="successBox">No publisher applications in this view.</div>}
+          {!filtered.length && <div className="successBox">No Creator placement applications in this view.</div>}
         </div>
       }
       <div className="conversionInfo">
-        <span className="eyebrow">PUBLISHER PROPERTY VERIFICATION</span>
+        <span className="eyebrow">CREATOR PROPERTY VERIFICATION</span>
         <h2>Websites and apps</h2>
-        <p>Verify ownership and quality before publishers receive access to eligible campaigns.</p>
+        <p>Verify ownership and quality before Creators receive access to eligible campaigns.</p>
         <div className="opps">
           {properties.map(property => <article key={property.id}>
             <b>{property.verified ? "VERIFIED" : "NOT VERIFIED"} · {property.property_type}</b>
             <h3>{property.name}</h3>
-            <p>Publisher ID: {property.publisher_id}</p>
+            <p>Creator ID: {property.publisher_id}</p>
             <p>{(property.platforms || []).join(" · ")} · {(property.ad_formats || []).join(" · ")}</p>
-            {property.url && <a className="secondary" href={property.url} target="_blank" rel="noreferrer">Open property ↗</a>}
+            {property.app_identifier && <p>App identifier: {property.app_identifier}</p>}{property.url && <a className="secondary" href={property.url} target="_blank" rel="noreferrer">Open public listing ↗</a>}
             <button className="secondary" disabled={!!busy} onClick={() => void verifyProperty(property)}>{busy === property.id ? "Saving…" : property.verified ? "Remove verification" : "Verify property"}</button>
           </article>)}
-          {!properties.length && <div className="successBox">No publisher properties submitted yet.</div>}
+          {!properties.length && <div className="successBox">No Creator properties submitted yet.</div>}
         </div>
       </div>
     </div>
