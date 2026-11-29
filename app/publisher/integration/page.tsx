@@ -55,7 +55,7 @@ export default function PublisherIntegration() {
         .eq("publisher_id", user.id)
         .order("created_at", { ascending: false });
       if (!live) return;
-      if (queryError) setError("Your publisher properties could not be loaded.");
+      if (queryError) setError("Your website and app properties could not be loaded.");
       else {
         const list = (data || []) as Property[];
         setProperties(list);
@@ -118,13 +118,13 @@ const { ads } = await response.json();
 
   return (
     <main className="formPage">
-      <Link href="/publisher" className="back">← Publisher Delivery Center</Link>
+      <Link href="/publisher" className="back">← Creator Workspace</Link>
       <div className="formCard wide">
-        <span className="eyebrow">PUBLISHER SERVER INTEGRATION</span>
+        <span className="eyebrow">WEBSITE & APP TRACKING INTEGRATION</span>
         <h1>Connect your inventory to <em>AdBridge tracking.</em></h1>
         <p>Website and app publishers send ad events from their own server. AdBridge checks property ownership, event signatures, duplicate IDs and fraud signals before events can qualify for payment.</p>
 
-        {loading && <div className="successBox">Loading your publisher properties…</div>}
+        {loading && <div className="successBox">Loading your website and app properties…</div>}
         {error && <div className="successBox" role="alert">{error}</div>}
         {!loading && (
           <>
@@ -154,7 +154,7 @@ const { ads } = await response.json();
               </div>
             )}
             {!properties.some(property => property.verified) && (
-              <div className="successBox">No verified properties yet. Add your website or app in the Publisher Delivery Center and wait for AdBridge review before requesting a key.</div>
+              <div className="successBox">No verified properties yet. Add your website or app in the Creator Workspace and wait for AdBridge review before requesting a key.</div>
             )}
             <button className="primary" disabled={busy || statusLoading || !statusReady || !propertyId || !selected?.verified} onClick={() => void issueKey()}>
               {busy ? "Saving secure key…" : keyStatus?.active ? "Rotate server signing key →" : "Issue server signing key →"}
