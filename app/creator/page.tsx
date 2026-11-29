@@ -12,6 +12,7 @@ type Job = {
 };
 type CreatorProperty = { id:string; name:string; property_type:string; verified:boolean };
 type PlacementApplication = { status:string };
+type EarningsSummary = { available_balance:number; released_earnings:number; held_earnings:number; withdrawals_paid:number };
 const first = <T,>(value:T|T[]|null|undefined):T|null => Array.isArray(value) ? value[0] ?? null : value ?? null;
 
 const links = [
@@ -37,6 +38,7 @@ export default function CreatorDashboard() {
   const [properties,setProperties]=useState<CreatorProperty[]>([]);
   const [applications,setApplications]=useState<PlacementApplication[]>([]);
   const [verified,setVerified]=useState(false);
+  const [earnings,setEarnings]=useState<EarningsSummary|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   useEffect(()=>{
@@ -45,20 +47,22 @@ export default function CreatorDashboard() {
       const db=supabase;if(!db){setError("AdBridge database is not connected.");setLoading(false);return;}
       const {data:{user},error:authError}=await db.auth.getUser();
       if(authError||!user){window.location.href="/login";return;}
-      const [jobRes,profileRes,propertyRes,applicationRes]=await Promise.all([
+      const [jobRes,profileRes,propertyRes,applicationRes,earningsRes]=await Promise.all([
         db.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
         db.from("profiles").select("role,verified").eq("id",user.id).maybeSingle(),
         db.from("publisher_properties").select("id,name,property_type,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
         db.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
+        db.rpc("get_creator_earnings_summary"),
       ]);
       if(!live)return;
       if(!profileRes.data||!["creator","publisher"].includes(profileRes.data.role||"")){window.location.href="/";return;}
       if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
-      if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
+      if(jobRes.error||propertyRes.error||applicationRes.error||earningsRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
       setProperties((propertyRes.data||[]) as CreatorProperty[]);
       setApplications((applicationRes.data||[]) as PlacementApplication[]);
+      if(!earningsRes.error)setEarnings(earningsRes.data as EarningsSummary);
       setLoading(false);
     }
     void load();return()=>{live=false};
@@ -82,6 +86,12 @@ export default function CreatorDashboard() {
       <div><b>SUBMITTED FOR REVIEW</b><strong>{loading?"—":counts.submitted}</strong><small>Awaiting advertiser review</small></div>
       <div><b>APPROVED CREATOR WORK</b><strong>{loading?"—":counts.approved}</strong><small>Approved, completed or paid</small></div>
       <div><b>VERIFIED WEBSITES & APPS</b><strong>{loading?"—":counts.verifiedProperties}</strong><small>{loading?"Loading":counts.pendingProperties+" waiting for verification"}</small></div>
+    </section>
+    <section className="statsGrid" aria-label="Earnings overview">
+      <div><b>AVAILABLE TO WITHDRAW</b><strong>{loading?"—":"₦"+Number(earnings?.available_balance||0).toLocaleString("en-NG")}</strong><small>Released earnings less withdrawal requests</small></div>
+      <div><b>RELEASED EARNINGS</b><strong>{loading?"—":"₦"+Number(earnings?.released_earnings||0).toLocaleString("en-NG")}</strong><small>Verified and released creator payments</small></div>
+      <div><b>HELD FOR REVIEW</b><strong>{loading?"—":"₦"+Number(earnings?.held_earnings||0).toLocaleString("en-NG")}</strong><small>Not yet available to withdraw</small></div>
+      <div><b>PAID WITHDRAWALS</b><strong>{loading?"—":"₦"+Number(earnings?.withdrawals_paid||0).toLocaleString("en-NG")}</strong><small>Recorded payout history</small></div>
     </section>
     <section className="statsGrid" aria-label="Website and app placement summary">
       <div><b>WEBSITE & APP APPLICATIONS</b><strong>{loading?"—":applications.length}</strong><small>All submitted combinations</small></div>
