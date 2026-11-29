@@ -91,7 +91,7 @@ export default function Details() {
       <div className="formCard wide">
         <span className="eyebrow">STEP 2 OF 5</span>
         <h1>Tell AdBridge exactly <em>where and how to deliver it.</em></h1>
-        <p>Set your campaign brief, target platforms and ad placements. Creators and publishers only receive compatible opportunities.</p>
+        <p>Set your campaign brief, target platforms and ad placements. Creators only receive compatible opportunities.</p>
 
         <label>Campaign name</label>
         <input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Summer product launch" />
