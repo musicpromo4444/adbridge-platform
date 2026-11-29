@@ -17,7 +17,7 @@ export default function PayoutDetails(){
   p_mobile_money_provider:d.mobile_money_provider||null,p_mobile_number:d.mobile_number||null,
   p_wise_email:d.wise_email||null,p_paypal_email:d.paypal_email||null
  });if(e)setError(e.message||"Could not save payout details.");else setMessage("Your payout details were saved. Only you and authorised AdBridge administrators can access them.");setSaving(false)}
- return <main className="formPage"><Link href="/creator/earnings" className="back">← Earnings</Link><div className="formCard wide"><span className="eyebrow">CREATOR · PAYOUT PROFILE</span><h1>Where should we <em>pay you?</em></h1><p>Choose a payout destination. Nigerian NGN bank withdrawals can be sent through Paystack. International users can receive approved payments through SWIFT/IBAN bank transfer, Wise or PayPal.</p>
+ return <main className="formPage"><Link href="/creator/earnings" className="back">← Earnings</Link><div className="formCard wide"><span className="eyebrow">CREATOR · PAYOUT PROFILE</span><h1>Where should we <em>pay you?</em></h1><p>Choose a payout destination. Nigerian NGN bank withdrawals can be sent through Paystack after the bank account name is verified. Enter the exact account holder name shown by your bank. International users can receive approved payments through SWIFT/IBAN bank transfer, Wise or PayPal.</p>
  {loading?<div className="successBox">Loading payout details…</div>:<>
  <label>Payout method</label><div className="choices compact">
  <button type="button" className={d.payout_method==="bank_transfer"?"selected":""} onClick={()=>set("payout_method","bank_transfer")}>Bank transfer · SWIFT / IBAN</button>
