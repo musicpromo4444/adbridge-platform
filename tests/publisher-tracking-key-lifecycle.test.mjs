@@ -6,7 +6,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/20261120005000_adbridge_publisher_tracking_key_lifecycle.sql");
 const endpoint = read("../supabase/functions/publisher-tracking-key/index.ts");
 const eventReceiver = read("../supabase/functions/track-ad-event/index.ts");
-const page = read("../app/publisher/integration/page.tsx");
+const page = read("../app/creator/publishing/integration/page.tsx");
+const legacyRedirect = read("../app/publisher/integration/page.tsx");
 const docs = read("../docs/publisher-event-signing.md");
 
 test("publisher key audit is private and inaccessible to API roles", () => {
@@ -41,12 +42,13 @@ test("database key lifecycle functions use an empty search path and server-only 
   assert.doesNotMatch(migration, /grant execute on function (public|private)\.(rotate|revoke)_publisher_tracking_key[^;]*to (anon|authenticated)/i);
 });
 
-test("Edge Function authenticates publisher owner before any key action", () => {
+test("Edge Function authenticates a Creator account before any key action", () => {
   assert.match(endpoint, /auth\.auth\.getUser\(bearer\)/);
-  assert.match(endpoint, /profile\?\.role !== "publisher"/);
+  assert.match(endpoint, /\["creator", "publisher"\]\.includes\(profile\?\.role \|\| ""\)/);
   assert.match(endpoint, /property\.publisher_id !== actorId/);
   assert.match(endpoint, /\["status", "rotate", "revoke"\]/);
   assert.match(endpoint, /if \(property\.verified !== true\)/);
+  assert.match(endpoint, /Creator account access is required/);
 });
 
 test("status and revoke responses never select or return the signing secret", () => {
@@ -61,7 +63,7 @@ test("event receiver rejects revoked publisher keys", () => {
   assert.match(eventReceiver, /\.is\("revoked_at", null\)/);
 });
 
-test("publisher integration UI exposes real status, rotation, and revocation actions", () => {
+test("Creator integration UI exposes real status, rotation, and revocation actions", () => {
   assert.match(page, /action: "status"/);
   assert.match(page, /action: "rotate"/);
   assert.match(page, /action: "revoke"/);
@@ -69,11 +71,12 @@ test("publisher integration UI exposes real status, rotation, and revocation act
   assert.match(page, /properties\.filter\(property => property\.verified\)/);
   assert.match(page, /!selected\?\.verified/);
   assert.match(page, /keyStatus\?\.active/);
+  assert.match(legacyRedirect, /redirect\("\/creator\/publishing\/integration"\)/);
 });
 
-test("publisher integration guide documents the lifecycle and one-time secret response", () => {
+test("Creator integration guide documents the lifecycle and one-time secret response", () => {
   assert.match(docs, /"action":"status"/);
   assert.match(docs, /"action":"revoke"/);
-  assert.match(docs, /never return `secret_value`/i);
+  assert.match(docs, /never return.*secret_value/i);
   assert.match(docs, /audit record/i);
 });
