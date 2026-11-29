@@ -34,8 +34,8 @@ const links = [
 
 export default function CreatorDashboard() {
   const [jobs,setJobs]=useState<Job[]>([]);
-  const [properties,setProperties]=useState<PublisherProperty[]>([]);
-  const [applications,setApplications]=useState<PublisherApplication[]>([]);
+  const [properties,setProperties]=useState<CreatorProperty[]>([]);
+  const [applications,setApplications]=useState<PlacementApplication[]>([]);
   const [verified,setVerified]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -56,8 +56,8 @@ export default function CreatorDashboard() {
       if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
-      setProperties((propertyRes.data||[]) as PublisherProperty[]);
-      setApplications((applicationRes.data||[]) as PublisherApplication[]);
+      setProperties((propertyRes.data||[]) as CreatorProperty[]);
+      setApplications((applicationRes.data||[]) as PlacementApplication[]);
       setLoading(false);
     }
     void load();return()=>{live=false};
@@ -84,8 +84,8 @@ export default function CreatorDashboard() {
     </section>
     <section className="statsGrid" aria-label="Website and app placement summary">
       <div><b>WEBSITE & APP APPLICATIONS</b><strong>{loading?"—":applications.length}</strong><small>All submitted combinations</small></div>
-      <div><b>WAITING FOR REVIEW</b><strong>{loading?"—":counts.publisherApplied}</strong><small>Website and app applications</small></div>
-      <div><b>APPROVED PLACEMENTS</b><strong>{loading?"—":counts.publisherApproved}</strong><small>Accepted inventory</small></div>
+      <div><b>WAITING FOR REVIEW</b><strong>{loading?"—":counts.placementApplied}</strong><small>Website and app applications</small></div>
+      <div><b>APPROVED PLACEMENTS</b><strong>{loading?"—":counts.placementApproved}</strong><small>Accepted inventory</small></div>
       <div><b>CREATOR LISTING</b><strong>{loading?"—":verified?"VERIFIED":"PENDING"}</strong><small>{verified?"Your listing is verified":"Submit a public promo post to verify"}</small></div>
     </section>
     <div className="dashGrid">
