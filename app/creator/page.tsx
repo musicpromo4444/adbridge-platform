@@ -88,10 +88,10 @@ export default function CreatorDashboard() {
       <div><b>VERIFIED WEBSITES & APPS</b><strong>{loading?"—":counts.verifiedProperties}</strong><small>{loading?"Loading":counts.pendingProperties+" waiting for verification"}</small></div>
     </section>
     <section className="statsGrid" aria-label="Earnings overview">
-      <div><b>AVAILABLE TO WITHDRAW</b><strong>{loading?"—":"₦"+Number(earnings?.available_balance||0).toLocaleString("en-NG")}</strong><small>Released earnings less withdrawal requests</small></div>
-      <div><b>RELEASED EARNINGS</b><strong>{loading?"—":"₦"+Number(earnings?.released_earnings||0).toLocaleString("en-NG")}</strong><small>Verified and released creator payments</small></div>
-      <div><b>HELD FOR REVIEW</b><strong>{loading?"—":"₦"+Number(earnings?.held_earnings||0).toLocaleString("en-NG")}</strong><small>Not yet available to withdraw</small></div>
-      <div><b>PAID WITHDRAWALS</b><strong>{loading?"—":"₦"+Number(earnings?.withdrawals_paid||0).toLocaleString("en-NG")}</strong><small>Recorded payout history</small></div>
+      <div><b>AVAILABLE TO WITHDRAW</b><strong>{loading?"—":"₦"+earnings?Number(earnings.available_balance||0).toLocaleString("en-NG"):"—"}</strong><small>Released earnings less withdrawal requests</small></div>
+      <div><b>RELEASED EARNINGS</b><strong>{loading?"—":"₦"+earnings?Number(earnings.released_earnings||0).toLocaleString("en-NG"):"—"}</strong><small>Verified and released creator payments</small></div>
+      <div><b>HELD FOR REVIEW</b><strong>{loading?"—":"₦"+earnings?Number(earnings.held_earnings||0).toLocaleString("en-NG"):"—"}</strong><small>Not yet available to withdraw</small></div>
+      <div><b>PAID WITHDRAWALS</b><strong>{loading?"—":"₦"+earnings?Number(earnings.withdrawals_paid||0).toLocaleString("en-NG"):"—"}</strong><small>Recorded payout history</small></div>
     </section>
     <section className="statsGrid" aria-label="Website and app placement summary">
       <div><b>WEBSITE & APP APPLICATIONS</b><strong>{loading?"—":applications.length}</strong><small>All submitted combinations</small></div>
