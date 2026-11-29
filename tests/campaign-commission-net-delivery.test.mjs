@@ -9,6 +9,7 @@ const advertiserCampaigns = await readFile(new URL("../app/advertiser/campaigns/
 const adminCampaigns = await readFile(new URL("../app/admin/campaigns/page.tsx", import.meta.url), "utf8");
 const lifecyclePage = await readFile(new URL("../app/admin/campaign-lifecycle/page.tsx", import.meta.url), "utf8");
 const lifecycleTypes = await readFile(new URL("../lib/admin-campaign-lifecycle.d.mts", import.meta.url), "utf8");
+const adminActivation = await readFile(new URL("../app/admin/campaigns/page.tsx", import.meta.url), "utf8");
 const confirmFunding = await readFile(new URL("../supabase/migrations/20261129080019_confirm_campaign_funding_snapshots_commission.sql", import.meta.url), "utf8");
 const payoutCaps = await readFile(new URL("../supabase/migrations/20261129080033_cap_creator_payouts_at_net_delivery_budget.sql", import.meta.url), "utf8");
 const reconciliation = await readFile(new URL("../supabase/migrations/20261129080215_financial_reconciliation_net_delivery_and_platform_fees.sql", import.meta.url), "utf8");
@@ -31,6 +32,7 @@ test("checkout quotes 10 percent commission and net delivery before payment", ()
   assert.match(advertiserCampaigns, /NET DELIVERY BUDGET/);
   assert.match(advertiserCampaigns, /PLATFORM COMMISSION/);
   assert.match(adminCampaigns, /Net delivery/);
+  assert.match(adminActivation, /positive net delivery budget before activation/);
   assert.match(lifecyclePage, /Net delivery budget/);
   assert.match(lifecycleTypes, /net_delivery_budget: number/);
 });
