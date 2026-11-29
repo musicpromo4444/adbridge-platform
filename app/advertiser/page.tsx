@@ -57,9 +57,14 @@ export default function Advertiser() {
         .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false }),
-      supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
       supabase.rpc("get_my_campaign_budget_summary")
     ]);
+
+    if (!profileResult.data || profileResult.data.role !== "advertiser") {
+      window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
+      return;
+    }
 
     if (campaignResult.error) {
       setError("We couldn't load your campaigns. Please refresh and try again.");
