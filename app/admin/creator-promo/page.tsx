@@ -28,12 +28,12 @@ export default function CreatorPromoAdmin(){
   setBusy(true);setError("");setMessage("");const paths:string[]=[];
   for(const [file,kind] of [[image,"image"],[video,"video"]] as const){if(!file)continue;
    const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90),path=user.id+"/"+crypto.randomUUID()+"-"+kind+"-"+safe;
-   const{error:e}=await supabase.storage.from("creator-promo").upload(path,file,{contentType:file.type,upsert:false});
-   if(e){if(paths.length)await supabase.storage.from("creator-promo").remove(paths);setError("Promo media upload failed: "+e.message);setBusy(false);return}paths.push(path);
+   const{error:uploadError}=await supabase.storage.from("creator-promo").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError){if(paths.length)await supabase.storage.from("creator-promo").remove(paths);setError("Promo media upload failed: "+uploadError.message);setBusy(false);return}paths.push(path);
   }
   const imagePath=image?paths[0]:null,videoPath=video?paths[image?1:0]:null;
-  const{error:e}=await supabase.from("creator_promo_materials").insert({title:title.trim(),instructions:instructions.trim(),suggested_copy:copy.trim(),image_path:imagePath,video_path:videoPath,created_by:user.id});
-  if(e){if(paths.length)await supabase.storage.from("creator-promo").remove(paths);setError("The material was uploaded but could not be published.");}
+  const{error:insertError}=await supabase.from("creator_promo_materials").insert({title:title.trim(),instructions:instructions.trim(),suggested_copy:copy.trim(),image_path:imagePath,video_path:videoPath,created_by:user.id});
+  if(insertError){if(paths.length)await supabase.storage.from("creator-promo").remove(paths);setError("The material was uploaded but could not be published.");}
   else{setTitle("");setInstructions("");setCopy("");setImage(null);setVideo(null);setMessage("Creator promo material published.");await load()}
   setBusy(false);
  }
