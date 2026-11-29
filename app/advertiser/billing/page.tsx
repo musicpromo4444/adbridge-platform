@@ -75,7 +75,7 @@ export default function AdvertiserBilling() {
         {!error && <div className="statsGrid">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : naira(totals.confirmed)}</strong></div>
           <div><b>AWAITING CONFIRMATION</b><strong>{loading ? "—" : naira(totals.pending)}</strong></div>
-          <div><b>CREATOR / PUBLISHER PAYOUTS</b><strong>{loading ? "—" : naira(totals.paid)}</strong></div>
+          <div><b>CREATOR PAYOUTS</b><strong>{loading ? "—" : naira(totals.paid)}</strong></div>
           <div><b>PAYOUTS HELD FOR REVIEW</b><strong>{loading ? "—" : naira(totals.held)}</strong></div>
           <div><b>REFUNDS RECORDED</b><strong>{loading ? "—" : naira(totals.refunded)}</strong></div>
         </div>}
@@ -90,7 +90,7 @@ export default function AdvertiserBilling() {
               const campaign = Array.isArray(row.campaigns) ? row.campaigns[0] : row.campaigns;
               return (
                 <article key={row.id}>
-                  <div className="choiceRow"><b>{row.type === "funding" ? "Campaign funding" : row.type === "refund" ? "Refund" : "Creator / publisher payout"}</b><strong>{naira(Number(row.amount || 0))}</strong></div>
+                  <div className="choiceRow"><b>{row.type === "funding" ? "Campaign funding" : row.type === "refund" ? "Refund" : "Creator payout"}</b><strong>{naira(Number(row.amount || 0))}</strong></div>
                   <h3>{campaign?.name || "Campaign"}</h3>
                   <p>{statusLabel(row.status, row.type)} · {(row.provider || "AdBridge ledger").toUpperCase()}</p>
                   <small>{new Date(row.created_at).toLocaleString()}</small>
