@@ -25,10 +25,10 @@ Deno.serve(async(req:Request)=>{
  const{data:w,error:we}=await serviceDb.from("creator_withdrawals").select("id,creator_id,status,net_amount,fee_amount,paystack_transfer_reference,paystack_transfer_status").eq("id",withdrawalId).single();
  if(we||!w)return json({error:"Withdrawal record could not be loaded"},404);
  const{data:pm,error:pe}=await serviceDb.from("creator_payout_methods").select("payout_method,country_code,currency_code,account_holder,bank_name,account_number,routing_code").eq("user_id",w.creator_id).maybeSingle();
- if(pe||!pm)return json({error:"Creator payout details are missing"},409);
- if(pm.payout_method!=="bank_transfer"||String(pm.country_code).toUpperCase()!=="NG"||String(pm.currency_code).toUpperCase()!=="NGN")return json({error:"Paystack automatic transfers currently support Nigerian NGN bank accounts only. Use the manual international payout workflow for this destination."},422);
- if(!pm.account_holder||!pm.account_number||!pm.routing_code)return json({error:"The Creator must select a Nigerian bank and save the bank code, account holder and account number before transfer."},422);
- if(!Number.isFinite(Number(w.net_amount))||Number(w.net_amount)<=0)return json({error:"Net transfer amount is invalid"},422);
+ if(pe||!pm){await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:"Creator payout details are missing"}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:"Creator payout details are missing"},409);}
+ if(pm.payout_method!=="bank_transfer"||String(pm.country_code).toUpperCase()!=="NG"||String(pm.currency_code).toUpperCase()!=="NGN"){const reason="Paystack automatic transfers currently support Nigerian NGN bank accounts only. Use the manual international payout workflow for this destination.";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
+ if(!pm.account_holder||!pm.account_number||!pm.routing_code){const reason="The Creator must select a Nigerian bank and save the bank code, account holder and account number before transfer.";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
+ if(!Number.isFinite(Number(w.net_amount))||Number(w.net_amount)<=0){const reason="Net transfer amount is invalid";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},422);}
  const recipientResponse=await fetch("https://api.paystack.co/transferrecipient",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({type:"nuban",name:pm.account_holder,account_number:pm.account_number,bank_code:pm.routing_code,currency:"NGN",description:"AdBridge Creator withdrawal "+withdrawalId})});
  const recipientPayload=await recipientResponse.json().catch(()=>({}));
  if(!recipientResponse.ok||!recipientPayload.status||!recipientPayload.data?.recipient_code){
@@ -42,7 +42,7 @@ Deno.serve(async(req:Request)=>{
   const verify=await fetch("https://api.paystack.co/transfer/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+secret}});
   const verified=await verify.json().catch(()=>({}));if(verify.ok&&verified.status&&verified.data)transferPayload=verified;
  }
- if(!transferResponse.ok&&!transferPayload.status){
+ if(!transferResponse.ok||!transferPayload.status){
   const reason=String(transferPayload.message||"Paystack transfer failed");
   await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
   return json({error:reason},502);
@@ -52,7 +52,7 @@ Deno.serve(async(req:Request)=>{
  await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:finalStatus,paystack_transfer_code:transferCode,paystack_transfer_error:null}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
  if(finalStatus==="success"){
   const{data:marked,error:markError}=await userDb.rpc("admin_update_creator_withdrawal",{p_withdrawal_id:withdrawalId,p_new_status:"paid",p_payment_reference:reference,p_payment_note:"Paystack transfer completed. Transfer code: "+(transferCode||"not supplied")});
-  if(markError)return json({ok:true,status:"success",reference,transfer_code:transferCode,needs_admin_reconciliation:true,message:"Paystack reports success, but AdBridge could not record the paid status. Do not resend this transfer; reconcile the withdrawal."},200);
+  if(markError){const{data:current}=await serviceDb.from("creator_withdrawals").select("status").eq("id",withdrawalId).maybeSingle();if(current?.status==="paid")return json({ok:true,status:"paid",reference,transfer_code:transferCode,net_amount:w.net_amount});return json({ok:true,status:"success",reference,transfer_code:transferCode,needs_admin_reconciliation:true,message:"Paystack reports success, but AdBridge could not record the paid status. Do not resend this transfer; reconcile the withdrawal."},200);}
   return json({ok:true,status:"paid",reference,transfer_code:transferCode,net_amount:w.net_amount,withdrawal:marked});
  }
  return json({ok:true,status:finalStatus,reference,transfer_code:transferCode,net_amount:w.net_amount,message:"Transfer submitted. Await Paystack's final transfer webhook before marking it paid."});
