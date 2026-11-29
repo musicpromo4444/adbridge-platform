@@ -3,7 +3,7 @@ import ConsentManager from "@/components/ConsentManager";
 export const metadata: Metadata={
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://adbridge-platform.vercel.app"),
   title: { default: "AdBridge — Where brands meet creators", template: "%s | AdBridge" },
-  description: "A performance advertising marketplace connecting advertisers with creators and website or app publishers.",
+  description: "A performance advertising marketplace connecting advertisers with creators, including creators who monetize websites and apps they own.",
   applicationName: "AdBridge",
   openGraph: {
     type: "website",
@@ -14,7 +14,7 @@ export const metadata: Metadata={
   twitter: {
     card: "summary_large_image",
     title: "AdBridge — Where brands meet creators",
-    description: "A performance advertising marketplace for advertisers, creators and publishers.",
+    description: "A performance advertising marketplace for advertisers and creators.",
   },
   robots: { index: true, follow: true },
 };
