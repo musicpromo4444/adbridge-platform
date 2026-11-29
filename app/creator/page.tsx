@@ -52,7 +52,8 @@ export default function CreatorDashboard() {
         supabase.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       ]);
       if(!live)return;
-      if(["creator","publisher"].includes(profileRes.data?.role||"")&&!profileRes.data?.verified){window.location.href="/creator/verification";return;}
+      if(profileRes.error||profileRes.data?.role!=="creator"){window.location.href="/";return;}
+      if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
       if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
