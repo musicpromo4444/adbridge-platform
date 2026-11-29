@@ -9,10 +9,13 @@ const confirmFunding = await readFile(new URL("../supabase/migrations/2026112908
 const payoutCaps = await readFile(new URL("../supabase/migrations/20261129080033_cap_creator_payouts_at_net_delivery_budget.sql", import.meta.url), "utf8");
 const reconciliation = await readFile(new URL("../supabase/migrations/20261129080215_financial_reconciliation_net_delivery_and_platform_fees.sql", import.meta.url), "utf8");
 const readiness = await readFile(new URL("../supabase/migrations/20261129080300_extend_launch_readiness_commission_net_delivery_check.sql", import.meta.url), "utf8");
+const checkoutIndex = await readFile(new URL("../supabase/migrations/20261129080410_one_pending_campaign_funding_checkout_per_campaign.sql", import.meta.url), "utf8");
 
 test("checkout quotes 10 percent commission and net delivery before payment", () => {
   assert.match(startPayment, /preview/);
   assert.match(startPayment, /expected_quote/);
+  assert.match(startPayment, /A funding checkout is already being created/);
+  assert.match(checkoutIndex, /CREATE UNIQUE INDEX/);
   assert.match(startPayment, /platform_commission_rate/);
   assert.match(startPayment, /platform_fee_amount/);
   assert.match(startPayment, /net_delivery_budget/);
