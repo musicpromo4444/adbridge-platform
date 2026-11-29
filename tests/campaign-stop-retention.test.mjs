@@ -35,6 +35,7 @@ test("pause remains fee-free and UI presents verified delivery, retention and re
   assert.match(page, /RETENTION TARGET/);
   assert.match(page, /PLATFORM COMMISSION ALREADY RETAINED/);
   assert.match(page, /COMMISSION REFUND/);
+  assert.match(page, /Already-paid creator payouts exceed this tier/);
   assert.match(page, /ADDITIONAL RETENTION/);
   assert.match(page, /ESTIMATED REFUND/);
   assert.match(page, /No, keep the current campaign status/);
