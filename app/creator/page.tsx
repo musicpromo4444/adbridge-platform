@@ -42,8 +42,8 @@ export default function CreatorDashboard() {
   useEffect(()=>{
     let live=true;
     async function load(){
-      if(!supabase){setError("AdBridge database is not connected.");setLoading(false);return;}
-      const {data:{user},error:authError}=await supabase.auth.getUser();
+      const db=supabase;if(!db){setError("AdBridge database is not connected.");setLoading(false);return;}
+      const {data:{user},error:authError}=await db.auth.getUser();
       if(authError||!user){window.location.href="/login";return;}
       const [jobRes,profileRes,propertyRes,applicationRes]=await Promise.all([
         db.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
@@ -52,7 +52,8 @@ export default function CreatorDashboard() {
         db.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       ]);
       if(!live)return;
-      if(!profileRes.data||!["creator","publisher"].includes(profileRes.data.role||"")){window.location.href="/";return;}\n      if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
+      if(!profileRes.data||!["creator","publisher"].includes(profileRes.data.role||"")){window.location.href="/";return;}
+      if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
       if(jobRes.error||propertyRes.error||applicationRes.error)setError("Some dashboard information could not be loaded. Refresh to retry.");
       setJobs((jobRes.data||[]) as unknown as Job[]);
       setVerified(!!profileRes.data?.verified);
