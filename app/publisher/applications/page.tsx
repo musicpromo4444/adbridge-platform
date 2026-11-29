@@ -60,9 +60,9 @@ export default function PublisherApplications() {
           .order("created_at", { ascending: false }),
       ]);
       if (!live) return;
-      if (applicationError) setError("Your publisher applications could not be loaded.");
+      if (applicationError) setError("Your website and app applications could not be loaded.");
       else setRows((applications || []) as unknown as Application[]);
-      if (propertyError) setError("Your publisher properties could not be loaded.");
+      if (propertyError) setError("Your website and app properties could not be loaded.");
       else setProperties((propertyRows || []) as Property[]);
       setLoading(false);
     }
@@ -84,9 +84,9 @@ export default function PublisherApplications() {
 
   return (
     <main className="formPage">
-      <Link href="/publisher" className="back">← Publisher Delivery Center</Link>
+      <Link href="/publisher" className="back">← Creator Workspace</Link>
       <div className="formCard wide">
-        <span className="eyebrow">PUBLISHER APPLICATIONS</span>
+        <span className="eyebrow">WEBSITE & APP APPLICATIONS</span>
         <h1>Track your <em>ad placements.</em></h1>
         <p>See each website and app campaign application, its review decision and the format you applied to deliver. Advertisers and AdBridge review applications; you cannot approve your own inventory.</p>
 
@@ -132,13 +132,13 @@ export default function PublisherApplications() {
         {!loading && !error && visible.length === 0 && (
           <div className="notificationEmpty">
             <h2>No applications in this view</h2>
-            <p>Apply to an active campaign from the Publisher Delivery Center. Choose only platforms and ad formats your property genuinely supports.</p>
+            <p>Apply to an active campaign from the Creator Workspace. Choose only platforms and ad formats your property genuinely supports.</p>
             <Link href="/publisher">Browse publisher opportunities →</Link>
           </div>
         )}
 
         <div className="quick">
-          <h2>Your publisher properties</h2>
+          <h2>Your website and app properties</h2>
           <p>Property ownership is reviewed separately. An application decision does not automatically verify a website or app.</p>
           {properties.length ? properties.map(property => (
             <article className="reviewSummary" key={property.id}>
@@ -146,8 +146,8 @@ export default function PublisherApplications() {
               <p>{pretty(property.property_type)} · {property.verified ? "Verified property" : "Awaiting property verification"}</p>
               {property.url && <a href={property.url} target="_blank" rel="noreferrer">Open property ↗</a>}
             </article>
-          )) : <div className="successBox">No properties saved yet. Add your website or app in the Publisher Delivery Center.</div>}
-          <Link href="/publisher">Manage publisher properties →</Link>
+          )) : <div className="successBox">No properties saved yet. Add your website or app in the Creator Workspace.</div>}
+          <Link href="/publisher">Manage website and app properties →</Link>
           <p><Link href="/publisher/integration">Set up server-side ad tracking →</Link></p>
         </div>
 
