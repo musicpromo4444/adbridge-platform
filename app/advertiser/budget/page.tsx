@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Campaign = { id: string; name: string; status: string; max_budget: number | null; funded_amount: number | null; created_at: string };
@@ -16,11 +16,12 @@ export default function AdvertiserBudget() {
   const [rows, setRows] = useState<BudgetRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    async function load() {
-      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); return; }
+  const load = useCallback(async (initial = false) => {
+      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); setRefreshing(false); return; }
+      if (initial) setLoading(true); else setRefreshing(true);
+      setError("");
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) { window.location.href = "/login"; return; }
       const { data: campaigns, error: campaignError } = await supabase
@@ -28,17 +29,16 @@ export default function AdvertiserBudget() {
         .select("id,name,status,max_budget,funded_amount,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false });
-      if (campaignError) { if (live) { setError("Campaign budgets could not be loaded."); setLoading(false); } return; }
+      if (campaignError) { setError("Campaign budgets could not be loaded."); setLoading(false); setRefreshing(false); return; }
       const list = (campaigns || []) as Campaign[];
-      if (!list.length) { if (live) { setRows([]); setLoading(false); } return; }
+      if (!list.length) { setRows([]); setLoading(false); setRefreshing(false); return; }
       const ids = list.map(c => c.id);
       const { data: payments, error: paymentError } = await supabase
         .from("campaign_payments")
         .select("id,campaign_id,amount,type,status,created_at,campaigns(name)")
         .in("campaign_id", ids)
         .in("type", ["funding", "refund", "creator_payment"]);
-      if (!live) return;
-      if (paymentError) { setError("The campaign payment ledger could not be loaded."); setLoading(false); return; }
+      if (paymentError) { setError("The campaign payment ledger could not be loaded."); setLoading(false); setRefreshing(false); return; }
       const ledger = (payments || []) as LedgerRow[];
       setRows(list.map(c => {
         const own = ledger.filter(p => p.campaign_id === c.id);
@@ -48,10 +48,10 @@ export default function AdvertiserBudget() {
         return { campaign: c, confirmed, refunded, committed, remaining: Math.max(0, confirmed - refunded - committed) };
       }));
       setLoading(false);
-    }
-    void load();
-    return () => { live = false; };
+      setRefreshing(false);
   }, []);
+
+  useEffect(() => { void load(true); }, [load]);
 
   const totals = useMemo(() => rows.reduce((a, r) => ({
     confirmed: a.confirmed + r.confirmed,
@@ -68,7 +68,8 @@ export default function AdvertiserBudget() {
         <span className="eyebrow">CAMPAIGN BUDGET CONTROL</span>
         <h1>Know where every <em>naira goes.</em></h1>
         <p>Only provider-confirmed campaign funding is treated as available money. Creator and publisher payments already committed to delivery are deducted from the remaining funded balance.</p>
-        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => window.location.reload()}>Retry budget</button></div>}
+        <div className="choiceRow"><button type="button" className="secondary" onClick={() => void load()} disabled={loading || refreshing}>{refreshing ? "Refreshing…" : "Refresh budget"}</button></div>
+        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry budget</button></div>}
         {!error && <section className="statsGrid" aria-label="Budget totals">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : money(totals.confirmed)}</strong><small>Confirmed ledger entries only</small></div>
           <div><b>COMMITTED PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released creator payments</small></div>
