@@ -22,16 +22,17 @@ export default function Admin(){
    supabase.from("creator_withdrawals").select("id,amount,status,created_at").order("created_at",{ascending:false}),
    supabase.from("platform_settings").select("allow_new_campaigns").eq("id",1).maybeSingle(),
    supabase.from("ad_placements").select("id,enabled,created_at").order("created_at",{ascending:false}),
-   supabase.from("publisher_campaigns").select("id,status,applied_at").order("applied_at",{ascending:false}),
-   supabase.from("publisher_properties").select("id,verified,created_at"),
+   supabase.from("publisher_campaigns").select("id,publisher_id,status,applied_at").order("applied_at",{ascending:false}),
+   supabase.from("publisher_properties").select("id,publisher_id,verified,created_at"),
    supabase.from("fraud_flags").select("id,status,created_at"),
    supabase.rpc("admin_fraud_health")
   ]);
   const results=[users,campaigns,subs,payments,withdrawals,settings,ads,publisherApps,properties,fraudFlags,fraudHealth];if(results.some((x:any)=>x.error))setError("Some operations data is unavailable. Refresh to retry.");
   const us=users.data||[],cs=campaigns.data||[],ss=subs.data||[],ps=payments.data||[],ws=withdrawals.data||[],ad=ads.data||[],pa=publisherApps.data||[],pr=properties.data||[],ff=fraudFlags.data||[],fh=fraudHealth.data||{};
   setAllow(settings.data?.allow_new_campaigns??false);
+  const publisherIds=new Set([...pa.map((x:any)=>x.publisher_id),...pr.map((x:any)=>x.publisher_id)].filter(Boolean));
   setStats({
-   users:us.length,creators:us.filter((x:any)=>["creator","publisher"].includes(x.role)).length,verifiedCreators:us.filter((x:any)=>["creator","publisher"].includes(x.role)&&x.verified).length,advertisers:us.filter((x:any)=>x.role==="advertiser").length,publishers:0,
+   users:us.length,creators:us.filter((x:any)=>["creator","publisher"].includes(x.role)).length,verifiedCreators:us.filter((x:any)=>["creator","publisher"].includes(x.role)&&x.verified).length,advertisers:us.filter((x:any)=>x.role==="advertiser").length,publishers:publisherIds.size,
    campaigns:cs.length,active:cs.filter((x:any)=>x.status==="active").length,fundedCampaigns:cs.filter((x:any)=>x.status==="funded").length,paused:cs.filter((x:any)=>x.status==="paused").length,closed:cs.filter((x:any)=>x.status==="closed").length,
    submissions:ss.length,pendingReviews:ss.filter((x:any)=>x.status==="waiting"||x.status==="submitted").length,payments:ps.length,
    confirmedFunding:ps.filter((x:any)=>x.type==="funding"&&["held","released"].includes(x.status)).reduce((a:number,x:any)=>a+Number(x.amount||0),0),
