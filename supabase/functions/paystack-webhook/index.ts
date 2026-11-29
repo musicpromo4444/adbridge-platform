@@ -38,7 +38,7 @@ Deno.serve(async(req:Request)=>{
  if(event.event==="transfer.success"||event.event==="transfer.failed"){
   const transfer=event.data||{},reference=String(transfer.reference||"").trim();
   if(!reference)return json({received:true,ignored:true,reason:"transfer_reference_missing"});
-  const{data:withdrawal,error:lookupError}=await db.from("creator_withdrawals").select("id,status,net_amount,fee_amount").eq("paystack_transfer_reference",reference).maybeSingle();
+  const{data:withdrawal,error:lookupError}=await db.from("creator_withdrawals").select("id,creator_id,status,net_amount,fee_amount").eq("paystack_transfer_reference",reference).maybeSingle();
   if(lookupError)return json({error:"Creator transfer lookup failed"},500);
   if(!withdrawal)return json({received:true,ignored:true,reason:"unknown_transfer_reference"});
   if(event.event==="transfer.success"){
@@ -53,6 +53,7 @@ Deno.serve(async(req:Request)=>{
   const reason=String(transfer.reason||transfer.message||"Paystack transfer failed");
   const{error:updateError}=await db.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_code:transfer.transfer_code?String(transfer.transfer_code):null,paystack_transfer_error:reason}).eq("id",withdrawal.id).eq("status","approved");
   if(updateError)return json({error:"Paystack transfer failure could not be recorded"},500);
+  await db.from("notifications").insert({user_id:withdrawal.creator_id,title:"Withdrawal transfer delayed",body:"Paystack could not complete your bank transfer. Your withdrawal request remains approved and AdBridge will review the issue before retrying. "+reason,kind:"withdrawal",link:"/creator/earnings"});
   return json({received:true,transfer_failed:true,withdrawal_id:withdrawal.id});
  }
  if(event.event!=="charge.success")return json({received:true,ignored:true});
