@@ -25,11 +25,11 @@ export default function CreatorPublishing(){
   const db=supabase;if(!db){setError("AdBridge database is not connected.");setLoading(false);return}
   const{data:{user},error:authError}=await db.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile}=await db.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(["creator","publisher"].includes(profile?.role||"")&&(!profile||!profile.verified)){window.location.href="/creator/verification";return}
   const [c,t,f,p,a]=await Promise.all([
-   supabase.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
-   supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
-   supabase.from("campaign_formats").select("campaign_id,format,status,requirements"),
-   supabase.from("publisher_properties").select("id,property_type,name,url,app_identifier,platforms,ad_formats,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
-   supabase.from("publisher_campaigns").select("status").eq("publisher_id",user.id)
+   db.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
+   db.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
+   db.from("campaign_formats").select("campaign_id,format,status,requirements"),
+   db.from("publisher_properties").select("id,property_type,name,url,app_identifier,platforms,ad_formats,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
+   db.from("publisher_campaigns").select("status").eq("publisher_id",user.id)
   ]);
   if(c.error||t.error||f.error||p.error||a.error)setError("Some dashboard data could not load. Refresh to retry.");
   setCampaigns(c.data??[]);setTargets(t.data??[]);setAllFormats(f.data??[]);setProperties((p.data??[]) as Property[]);setApplications((a.data??[]) as Application[]);
