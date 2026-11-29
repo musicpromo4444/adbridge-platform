@@ -7,7 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 type Campaign={id:string;name:string;goal:string;platform:string|null;status:string};
 type Format={campaign_id:string;format:string;status:string;requirements:string|null};
 type Target={campaign_id:string;platform:string};
-type Property={id:string;property_type:string;name:string;url:string|null;platforms:string[];ad_formats:string[];verified:boolean};
+type Property={id:string;property_type:string;name:string;url:string|null;app_identifier:string|null;platforms:string[];ad_formats:string[];verified:boolean};
 type Application={status:string};
 const platforms:Array<[string,string]>=[["website","Website"],["web_app","Web App"],["android_app","Android App"],["ios_app","iOS App"]];
 const formats:Array<[string,string]>=[["web","Web"],["web_app","Web App"],["android_app","Android App"],["ios_app","iOS App"],["web_banner","Web Banner"],["web_native","Web Native"],["web_interstitial","Web Interstitial"],["web_video","Web Video"],["app_banner","App Banner"],["app_native","App Native"],["app_interstitial","App Interstitial"],["app_video","App Video"],["app_rewarded_video","Rewarded Video"]];
@@ -18,7 +18,7 @@ const pretty=(v:string)=>v.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase(
 export default function CreatorPublishing(){
  const[campaigns,setCampaigns]=useState<Campaign[]>([]),[targets,setTargets]=useState<Target[]>([]),[allFormats,setAllFormats]=useState<Format[]>([]),[properties,setProperties]=useState<Property[]>([]),[applications,setApplications]=useState<Application[]>([]);
  const[campaignId,setCampaignId]=useState(""),[selectedPropertyId,setSelectedPropertyId]=useState(""),[selectedPlatforms,setSelectedPlatforms]=useState<string[]>([]),[selectedFormats,setSelectedFormats]=useState<string[]>([]);
- const[propertyType,setPropertyType]=useState("website"),[propertyName,setPropertyName]=useState(""),[propertyUrl,setPropertyUrl]=useState(""),[propertyFormatsSelected,setPropertyFormatsSelected]=useState<string[]>([]),[editingId,setEditingId]=useState("");
+ const[propertyType,setPropertyType]=useState("website"),[propertyName,setPropertyName]=useState(""),[propertyUrl,setPropertyUrl]=useState(""),[appIdentifier,setAppIdentifier]=useState(""),[propertyFormatsSelected,setPropertyFormatsSelected]=useState<string[]>([]),[editingId,setEditingId]=useState("");
  const[saving,setSaving]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[error,setError]=useState("");
 
  async function load(){
@@ -28,7 +28,7 @@ export default function CreatorPublishing(){
    supabase.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
    supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
    supabase.from("campaign_formats").select("campaign_id,format,status,requirements"),
-   supabase.from("publisher_properties").select("id,property_type,name,url,platforms,ad_formats,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
+   supabase.from("publisher_properties").select("id,property_type,name,url,app_identifier,platforms,ad_formats,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
    supabase.from("publisher_campaigns").select("status").eq("publisher_id",user.id)
   ]);
   if(c.error||t.error||f.error||p.error||a.error)setError("Some dashboard data could not load. Refresh to retry.");
@@ -50,15 +50,15 @@ export default function CreatorPublishing(){
  function toggle(setter:(value:string[]|((prev:string[])=>string[]))=>void,id:string){setter(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id])}
  function toggleAllPlatforms(){setSelectedPlatforms(allPlatformSelected?[]:compatiblePlatforms.map(x=>x[0]))}
  function toggleAllFormats(){setSelectedFormats(allFormatSelected?[]:compatibleFormats.map(x=>x.format))}
- function clearPropertyForm(){setEditingId("");setPropertyType("website");setPropertyName("");setPropertyUrl("");setPropertyFormatsSelected([])}
- function editProperty(p:Property){setEditingId(p.id);setPropertyType(p.property_type);setPropertyName(p.name);setPropertyUrl(p.url||"");setPropertyFormatsSelected(p.ad_formats||[]);setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}
+ function clearPropertyForm(){setEditingId("");setPropertyType("website");setPropertyName("");setPropertyUrl("");setAppIdentifier("");setPropertyFormatsSelected([])}
+ function editProperty(p:Property){setEditingId(p.id);setPropertyType(p.property_type);setPropertyName(p.name);setPropertyUrl(p.url||"");setAppIdentifier(p.app_identifier||"");setPropertyFormatsSelected(p.ad_formats||[]);setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}
  async function saveProperty(){
   if(!supabase)return;const{data:{user}}=await supabase.auth.getUser();if(!user)return;
   if(!propertyName.trim()||!propertyUrl.trim()){setError("Add a property name and URL.");return}
   if(!propertyFormatsSelected.length){setError("Select the ad formats this property supports.");return}
-  try{const url=new URL(propertyUrl.trim());if(!["http:","https:"].includes(url.protocol))throw new Error()}catch{setError("Use a valid http or https URL.");return}
+  try{const url=new URL(propertyUrl.trim());if(!["http:","https:"].includes(url.protocol))throw new Error()}catch{setError("Use a valid http or https website or app-store listing URL.");return}\n  if(["android_app","ios_app"].includes(propertyType)&&!(/^[A-Za-z0-9][A-Za-z0-9._-]{1,254}$/.test(appIdentifier.trim()))){setError("Enter the native Android package name or iOS bundle identifier, e.g. com.example.app.");return}
   setSaving(true);setError("");setMessage("");
-  const payload={property_type:propertyType,name:propertyName.trim(),url:propertyUrl.trim(),platforms:[propertyType],ad_formats:propertyFormatsSelected};
+  const payload={property_type:propertyType,name:propertyName.trim(),url:propertyUrl.trim(),app_identifier:["android_app","ios_app"].includes(propertyType)?appIdentifier.trim():null,platforms:[propertyType],ad_formats:propertyFormatsSelected};
   const result=editingId?await supabase.from("publisher_properties").update(payload).eq("id",editingId).eq("publisher_id",user.id):await supabase.from("publisher_properties").insert({...payload,publisher_id:user.id});
   if(result.error)setError("Property could not be saved. Please review the details and try again.");
   else{setMessage(editingId?"Property details updated. Verification remains controlled by AdBridge.":"Property saved. It is now waiting for AdBridge ownership review.");clearPropertyForm();await load()}
@@ -92,12 +92,12 @@ export default function CreatorPublishing(){
    {error&&<div className="successBox" role="alert">{error}</div>}{message&&<div className="successBox">✓ {message}</div>}
    {loading?<div className="successBox">Loading website and app opportunities…</div>:<>
     <section className="quick"><h2>1. Your website and app properties</h2><p>Add or edit your property details and select only the ad formats it can support. You cannot self-verify ownership.</p>
-     <div className="choices compact">{platforms.map(([id,title])=><button type="button" key={id} className={propertyType===id?"selected":""} onClick={()=>{setPropertyType(id);setPropertyFormatsSelected([])}}>{title}</button>)}</div>
+     <div className="choices compact">{platforms.map(([id,title])=><button type="button" key={id} className={propertyType===id?"selected":""} onClick={()=>{setPropertyType(id);setPropertyFormatsSelected([]);setAppIdentifier("")}}>{title}</button>)}</div>
      <input className="textInput" value={propertyName} onChange={e=>setPropertyName(e.target.value)} placeholder="Property name, e.g. My News Website"/>
-     <input className="textInput" value={propertyUrl} onChange={e=>setPropertyUrl(e.target.value)} placeholder="https://yourwebsite.com or app-store listing"/>
+     <label>Public website or app-store listing URL</label><input className="textInput" value={propertyUrl} onChange={e=>setPropertyUrl(e.target.value)} placeholder="https://yourwebsite.com or app-store listing"/>{["android_app","ios_app"].includes(propertyType)&&<><label>{propertyType==="android_app"?"Android package name":"iOS bundle identifier"}</label><input className="textInput" value={appIdentifier} onChange={e=>setAppIdentifier(e.target.value)} placeholder="com.example.app"/><small>This identifier must match the x-adbridge-app-id header sent by your app server.</small></>}
      <label>Formats your property supports</label><div className="formatChoiceGrid">{(propertyFormats[propertyType]||[]).map(id=><button type="button" key={id} className={"formatChoice "+(propertyFormatsSelected.includes(id)?"selected":"")} onClick={()=>toggle(setPropertyFormatsSelected,id)}><strong>{formats.find(x=>x[0]===id)?.[1]||pretty(id)}</strong><small>{pretty(propertyType)} inventory</small></button>)}</div>
      <div className="choiceRow"><button type="button" className="primary" disabled={saving} onClick={()=>void saveProperty()}>{saving?"Saving…":editingId?"Update property":"Save property"}</button>{editingId&&<button type="button" className="secondary" onClick={clearPropertyForm}>Cancel edit</button>}</div>
-     {properties.length>0&&<div className="opps">{properties.map(p=><article key={p.id}><b>{p.verified?"VERIFIED PROPERTY":"PENDING VERIFICATION"}</b><h3>{p.name}</h3><p>{pretty(p.property_type)} · {label(p.ad_formats||[],formats)}</p>{p.url&&<a href={p.url} target="_blank" rel="noreferrer">Visit property ↗</a>}<button type="button" className="secondary" onClick={()=>editProperty(p)}>Edit details</button></article>)}</div>}
+     {properties.length>0&&<div className="opps">{properties.map(p=><article key={p.id}><b>{p.verified?"VERIFIED PROPERTY":"PENDING VERIFICATION"}</b><h3>{p.name}</h3><p>{pretty(p.property_type)} · {label(p.ad_formats||[],formats)}</p>{p.app_identifier&&<p>App identifier: {p.app_identifier}</p>}{p.url&&<a href={p.url} target="_blank" rel="noreferrer">Visit property ↗</a>}<button type="button" className="secondary" onClick={()=>editProperty(p)}>Edit details</button></article>)}</div>}
     </section>
     <section className="quick"><h2>2. Apply to compatible ad campaigns</h2><label>Campaign</label><select className="textInput" value={campaignId} onChange={e=>setCampaignId(e.target.value)}><option value="">Select campaign</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name} · {c.goal}</option>)}</select>
      {campaign&&<div className="infoBox"><b>{campaign.name}</b><p>Advertiser targeting: {campaignTargets.some(t=>t.platform==="all")?"All supported platforms":label(campaignTargets.map(t=>t.platform),platforms)}</p><p>Ready formats: {campaignFormats.filter(f=>f.status==="ready").length}</p></div>}
