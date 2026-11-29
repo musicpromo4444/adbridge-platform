@@ -163,3 +163,39 @@ begin
  return new;
 end;
 $function$;
+create or replace function public.log_creator_withdrawal_status_change()
+returns trigger language plpgsql security definer set search_path to 'public','pg_temp'
+as $function$
+begin
+ if new.status is distinct from old.status then
+  insert into public.creator_withdrawal_events(withdrawal_id,actor_id,previous_status,new_status,amount,fee_amount,net_amount,payment_reference,event_note)
+  values(new.id,auth.uid(),old.status,new.status,new.amount,new.fee_amount,new.net_amount,new.payment_reference,new.payment_note);
+ end if;
+ return new;
+end;
+$function$;
+
+create or replace function private.notify_creator_withdrawal_status()
+returns trigger language plpgsql security definer set search_path to 'public','private','pg_temp'
+as $function$
+declare v_user uuid;v_title text;v_message text;
+begin
+ select creator_id into v_user from public.creator_withdrawals where id=new.withdrawal_id;
+ if v_user is null then return new;end if;
+ if new.new_status='approved' then
+  v_title:='Withdrawal approved';
+  v_message:='Your gross withdrawal request of ₦'||to_char(new.amount,'FM999,999,999,990.00')||' was approved. Flat $1 fee: ₦'||to_char(new.fee_amount,'FM999,999,999,990.00')||'; net transfer: ₦'||to_char(new.net_amount,'FM999,999,999,990.00')||'.';
+ elsif new.new_status='rejected' then
+  v_title:='Withdrawal request rejected';
+  v_message:=coalesce(nullif(new.event_note,''),'Your withdrawal request was rejected. Contact AdBridge support if you need clarification.');
+ elsif new.new_status='paid' then
+  v_title:='Withdrawal paid';
+  v_message:='Your net payout of ₦'||to_char(new.net_amount,'FM999,999,999,990.00')||' has been marked as paid. Gross request: ₦'||to_char(new.amount,'FM999,999,999,990.00')||'; flat $1 fee: ₦'||to_char(new.fee_amount,'FM999,999,999,990.00')||'. Transfer reference: '||coalesce(new.payment_reference,'not supplied')||'.';
+ else
+  v_title:='Withdrawal update';v_message:='Your withdrawal status changed to '||new.new_status||'.';
+ end if;
+ insert into public.creator_withdrawal_notifications(user_id,withdrawal_id,event_id,status,title,message)
+ values(v_user,new.withdrawal_id,new.id,new.new_status,v_title,v_message) on conflict(event_id) do nothing;
+ return new;
+end;
+$function$;
