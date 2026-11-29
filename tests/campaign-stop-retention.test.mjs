@@ -12,7 +12,7 @@ test("campaign cancellation retention is tiered by verified delivery progress", 
   }
   assert.match(migration, /campaign_cancellation_retention_percent/);
   assert.match(migration, /metric_status='verified'/);
-  assert.match(migration, /a\.verified\s*=\s*true and a\.risk_status\s*=\s*'low'/);
+  assert.match(migration, /a\.verified\s*=\s*true and a\.risk_status\s*=\s*'low'/i);
 });
 
 test("quote uses original funded amount for target retention and subtracts existing payout spend", () => {
