@@ -21,8 +21,8 @@ export default function CreatorPromoAdmin(){
   if(!valid||file.size>MAX){setError(type==="image"?"Choose a JPG, PNG or WebP image under 100 MB.":"Choose an MP4 video under 100 MB.");return}
   setError("");if(type==="image")setImage(file);else setVideo(file);
  }
- async function save(e:React.FormEvent){
-  e.preventDefault();if(!supabase)return;
+ async function save(event:React.FormEvent){
+  event.preventDefault();if(!supabase)return;
   if(!title.trim()||(!image&&!video)){setError("Add a title and at least one image or MP4 video.");return}
   const{data:{user}}=await supabase.auth.getUser();if(!user)return;
   setBusy(true);setError("");setMessage("");const paths:string[]=[];
