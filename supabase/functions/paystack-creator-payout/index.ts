@@ -38,18 +38,21 @@ Deno.serve(async(req:Request)=>{
  }
  const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Math.round(Number(w.net_amount)*100),recipient:recipientPayload.data.recipient_code,reference,reason:"AdBridge Creator withdrawal "+withdrawalId})});
  let transferPayload=await transferResponse.json().catch(()=>({}));
- if((!transferResponse.ok||!transferPayload.status)&&String(transferPayload.message||"").toLowerCase().includes("duplicate")){
+ let transferOk=transferResponse.ok&&!!transferPayload.status;
+ if(!transferOk&&String(transferPayload.message||"").toLowerCase().includes("duplicate")){
   const verify=await fetch("https://api.paystack.co/transfer/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+secret}});
-  const verified=await verify.json().catch(()=>({}));if(verify.ok&&verified.status&&verified.data)transferPayload=verified;
+  const verified=await verify.json().catch(()=>({}));if(verify.ok&&verified.status&&verified.data){transferPayload=verified;transferOk=true;}
  }
- if(!transferResponse.ok||!transferPayload.status){
+ if(!transferOk){
   const reason=String(transferPayload.message||"Paystack transfer failed");
   await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
   return json({error:reason},502);
  }
  const transfer=transferPayload.data||{},providerStatus=String(transfer.status||"pending").toLowerCase(),transferCode=transfer.transfer_code?String(transfer.transfer_code):null;
- const finalStatus=providerStatus==="success"?"success":"pending";
- await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:finalStatus,paystack_transfer_code:transferCode,paystack_transfer_error:null}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
+ const responseStatus=providerStatus==="success"?"success":["failed","reversed"].includes(providerStatus)?"failed":"pending";
+ const{data:latest}=await serviceDb.from("creator_withdrawals").select("paystack_transfer_status").eq("id",withdrawalId).maybeSingle();
+ const finalStatus=["success","failed"].includes(String(latest?.paystack_transfer_status||""))?String(latest?.paystack_transfer_status):responseStatus;
+ await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:finalStatus,paystack_transfer_code:transferCode,paystack_transfer_error:finalStatus==="failed"?String(transfer.reason||"Paystack transfer failed"):null}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
  if(finalStatus==="success"){
   const{data:marked,error:markError}=await userDb.rpc("admin_update_creator_withdrawal",{p_withdrawal_id:withdrawalId,p_new_status:"paid",p_payment_reference:reference,p_payment_note:"Paystack transfer completed. Transfer code: "+(transferCode||"not supplied")});
   if(markError){const{data:current}=await serviceDb.from("creator_withdrawals").select("status").eq("id",withdrawalId).maybeSingle();if(current?.status==="paid")return json({ok:true,status:"paid",reference,transfer_code:transferCode,net_amount:w.net_amount});return json({ok:true,status:"success",reference,transfer_code:transferCode,needs_admin_reconciliation:true,message:"Paystack reports success, but AdBridge could not record the paid status. Do not resend this transfer; reconcile the withdrawal."},200);}
