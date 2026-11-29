@@ -23,6 +23,8 @@ test("checkout quotes 10 percent commission and net delivery before payment", ()
   assert.match(startPayment, /platform_commission_rate/);
   assert.match(startPayment, /platform_fee_amount/);
   assert.match(startPayment, /net_delivery_budget/);
+  assert.match(startPayment, /net_delivery_budget<=0/);
+  assert.match(payoutCaps, /net_delivery_budget/);
   assert.match(fundClient, /Funding breakdown/);
   assert.match(fundClient, /Net delivery budget/);
   assert.match(fundClient, /Review funding breakdown/);
@@ -49,6 +51,7 @@ test("creator payout and budget reconciliation RPCs use the net delivery budget"
   assert.match(reconciliation, /platform_fee_total/);
   assert.match(reconciliation, /cancellation_retention_total/);
   assert.match(reconciliation, /refunds_pending/);
+  assert.match(readiness, /campaign_commission_net_budget/);
   assert.match(readiness, /campaign_commission_net_budget/);
   assert.match(readiness, /net_delivery_budget/);
 });
