@@ -35,6 +35,26 @@ Deno.serve(async(req:Request)=>{
    if(error)return json({error:"Refund fallback reconciliation failed"},500);
    return json({received:true,...data});
  }
+ if(event.event==="transfer.success"||event.event==="transfer.failed"){
+  const transfer=event.data||{},reference=String(transfer.reference||"").trim();
+  if(!reference)return json({received:true,ignored:true,reason:"transfer_reference_missing"});
+  const{data:withdrawal,error:lookupError}=await db.from("creator_withdrawals").select("id,status,net_amount,fee_amount").eq("paystack_transfer_reference",reference).maybeSingle();
+  if(lookupError)return json({error:"Creator transfer lookup failed"},500);
+  if(!withdrawal)return json({received:true,ignored:true,reason:"unknown_transfer_reference"});
+  if(event.event==="transfer.success"){
+   if(withdrawal.status==="approved"){
+    const{error:updateError}=await db.from("creator_withdrawals").update({status:"paid",paystack_transfer_status:"success",paystack_transfer_code:transfer.transfer_code?String(transfer.transfer_code):null,payment_reference:reference,payment_note:"Paystack transfer completed. Transfer code: "+String(transfer.transfer_code||"not supplied"),paid_at:new Date().toISOString(),paid_by:null}).eq("id",withdrawal.id).eq("status","approved");
+    if(updateError)return json({error:"Paystack transfer success could not be recorded"},500);
+   }else{
+    await db.from("creator_withdrawals").update({paystack_transfer_status:"success",paystack_transfer_code:transfer.transfer_code?String(transfer.transfer_code):null,paystack_transfer_error:null}).eq("id",withdrawal.id);
+   }
+   return json({received:true,transfer_recorded:true,withdrawal_id:withdrawal.id});
+  }
+  const reason=String(transfer.reason||transfer.message||"Paystack transfer failed");
+  const{error:updateError}=await db.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawal.id).eq("status","approved");
+  if(updateError)return json({error:"Paystack transfer failure could not be recorded"},500);
+  return json({received:true,transfer_failed:true,withdrawal_id:withdrawal.id});
+ }
  if(event.event!=="charge.success")return json({received:true,ignored:true});
  const data=event.data||{},reference=String(data.reference||"").trim();
  if(!reference||String(data.status||"").toLowerCase()!=="success")return json({received:true,ignored:true});
