@@ -52,7 +52,7 @@ Deno.serve(async(req:Request)=>{
  const resolveUrl=new URL("https://api.paystack.co/bank/resolve");
  resolveUrl.searchParams.set("account_number",String(pm.account_number));
  resolveUrl.searchParams.set("bank_code",String(pm.routing_code));
- const resolveResponse=await fetch(resolveUrl.toString(),{headers:{Authorization:"Bearer "+secret,Accept:"application/json"}});
+ let resolveResponse:Response;try{resolveResponse=await fetch(resolveUrl.toString(),{headers:{Authorization:"Bearer "+secret,Accept:"application/json"}})}catch{const reason="Could not reach Paystack to verify the bank account. Retry after checking the connection.";await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);return json({error:reason},502)}
  const resolvePayload=await resolveResponse.json().catch(()=>({}));
  if(!resolveResponse.ok||!resolvePayload.status||!resolvePayload.data?.account_name){
   const reason=String(resolvePayload.message||"Paystack could not verify the Nigerian bank account");
@@ -73,7 +73,7 @@ Deno.serve(async(req:Request)=>{
   await serviceDb.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawalId).eq("paystack_transfer_reference",reference);
   return json({error:reason},502);
  }
- const transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Math.round(Number(w.net_amount)*100),recipient:recipientPayload.data.recipient_code,reference,reason:"AdBridge Creator withdrawal "+withdrawalId})});
+ let transferResponse:Response;try{transferResponse=await fetch("https://api.paystack.co/transfer",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({source:"balance",amount:Math.round(Number(w.net_amount)*100),recipient:recipientPayload.data.recipient_code,reference,reason:"AdBridge Creator withdrawal "+withdrawalId})})}catch{return json({ok:true,status:"initiating",reference,message:"The Paystack transfer request timed out. Do not retry yet; verify this reference in Paystack first to avoid a duplicate payment."},200)}
  let transferPayload=await transferResponse.json().catch(()=>({}));
  let transferOk=transferResponse.ok&&!!transferPayload.status;
  if(!transferOk&&String(transferPayload.message||"").toLowerCase().includes("duplicate")){
