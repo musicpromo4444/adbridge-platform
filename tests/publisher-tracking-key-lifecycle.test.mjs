@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/20261120005000_adbridge_publisher_tracking_key_lifecycle.sql");
+const creatorMigration = read("../supabase/migrations/20261129091500_allow_creator_tracking_key_management.sql");
 const endpoint = read("../supabase/functions/publisher-tracking-key/index.ts");
 const eventReceiver = read("../supabase/functions/track-ad-event/index.ts");
-const page = read("../app/publisher/integration/page.tsx");
+const page = read("../app/creator/publishing/integration/page.tsx");
 const docs = read("../docs/publisher-event-signing.md");
 
 test("publisher key audit is private and inaccessible to API roles", () => {
@@ -20,6 +21,8 @@ test("rotation validates verified ownership and serializes key versions", () => 
   assert.match(migration, /v_property\.publisher_id <> p_actor_id/i);
   assert.match(migration, /v_property\.verified is not true/i);
   assert.match(migration, /p\.role = 'publisher'/i);
+  assert.match(creatorMigration, /p\.role in \(''creator'',''publisher''\)/i);
+  assert.match(creatorMigration, /pg_get_functiondef/);
   assert.match(migration, /for update/i);
   assert.match(migration, /v_version := coalesce\(v_existing\.key_version, 1\) \+ 1/i);
   assert.match(migration, /revoked_at = null, revoked_by = null/i);
@@ -43,7 +46,7 @@ test("database key lifecycle functions use an empty search path and server-only 
 
 test("Edge Function authenticates publisher owner before any key action", () => {
   assert.match(endpoint, /auth\.auth\.getUser\(bearer\)/);
-  assert.match(endpoint, /profile\?\.role !== "publisher"/);
+  assert.match(endpoint, /\["creator", "publisher"\]\.includes\(profile\?\.role \|\| ""\)/);
   assert.match(endpoint, /property\.publisher_id !== actorId/);
   assert.match(endpoint, /\["status", "rotate", "revoke"\]/);
   assert.match(endpoint, /if \(property\.verified !== true\)/);
@@ -61,7 +64,7 @@ test("event receiver rejects revoked publisher keys", () => {
   assert.match(eventReceiver, /\.is\("revoked_at", null\)/);
 });
 
-test("publisher integration UI exposes real status, rotation, and revocation actions", () => {
+test("Creator website and app integration UI exposes real status, rotation, and revocation actions", () => {
   assert.match(page, /action: "status"/);
   assert.match(page, /action: "rotate"/);
   assert.match(page, /action: "revoke"/);
