@@ -51,7 +51,7 @@ Deno.serve(async(req:Request)=>{
    return json({received:true,transfer_recorded:true,withdrawal_id:withdrawal.id});
   }
   const reason=String(transfer.reason||transfer.message||"Paystack transfer failed");
-  const{error:updateError}=await db.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_error:reason}).eq("id",withdrawal.id).eq("status","approved");
+  const{error:updateError}=await db.from("creator_withdrawals").update({paystack_transfer_status:"failed",paystack_transfer_code:transfer.transfer_code?String(transfer.transfer_code):null,paystack_transfer_error:reason}).eq("id",withdrawal.id).eq("status","approved");
   if(updateError)return json({error:"Paystack transfer failure could not be recorded"},500);
   return json({received:true,transfer_failed:true,withdrawal_id:withdrawal.id});
  }
