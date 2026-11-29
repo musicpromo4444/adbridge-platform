@@ -6,12 +6,16 @@ const migration = await readFile(new URL("../supabase/migrations/20261129074246_
 const page = await readFile(new URL("../app/advertiser/campaigns/page.tsx", import.meta.url), "utf8");
 const adminSettings = await readFile(new URL("../app/admin/settings/page.tsx", import.meta.url), "utf8");
 const customCpaMigration = await readFile(new URL("../supabase/migrations/20261129075500_count_custom_cpa_actions_for_retention.sql", import.meta.url), "utf8");
+const commissionMigration = await readFile(new URL("../supabase/migrations/20261129075600_include_platform_commission_in_cancellation_retention.sql", import.meta.url), "utf8");
 
 test("campaign cancellation retention is tiered by verified delivery progress", () => {
   for (const [threshold, percent] of [[20,30],[30,40],[40,50],[50,70],[60,80],[70,90],[80,100]]) {
     assert.match(migration, new RegExp(">=\\s*" + threshold + "[\\s\\S]*" + percent + "::numeric"));
   }
   assert.match(migration, /campaign_cancellation_retention_percent/);
+  assert.match(commissionMigration, /commission_refund_amount/);
+  assert.match(commissionMigration, /creator_payments_counted/);
+  assert.match(commissionMigration, /target_after_creator/);
   assert.match(customCpaMigration, /source_table='cpa_conversion_events'[\s\S]*a\.verified=true and a\.risk_status='low'/i);
   assert.doesNotMatch(customCpaMigration, /source_table='cpa_conversion_events'[\s\S]*event_type='conversion'/i);
   assert.match(migration, /metric_status='verified'/);
@@ -29,6 +33,8 @@ test("pause remains fee-free and UI presents verified delivery, retention and re
   assert.match(migration, /Pausing temporarily stops delivery[\s\S]*no refund or pause fee/i);
   assert.match(page, /VERIFIED DELIVERY/);
   assert.match(page, /RETENTION TARGET/);
+  assert.match(page, /PLATFORM COMMISSION ALREADY RETAINED/);
+  assert.match(page, /COMMISSION REFUND/);
   assert.match(page, /ADDITIONAL RETENTION/);
   assert.match(page, /ESTIMATED REFUND/);
   assert.match(page, /No, keep the current campaign status/);
