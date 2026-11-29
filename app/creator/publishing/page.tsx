@@ -22,8 +22,8 @@ export default function CreatorPublishing(){
  const[saving,setSaving]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(""),[error,setError]=useState("");
 
  async function load(){
-  if(!supabase){setError("AdBridge database is not connected.");setLoading(false);return}
-  const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile}=await supabase.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(["creator","publisher"].includes(profile?.role||"")&&!profile.verified){window.location.href="/creator/verification";return}
+  const db=supabase;if(!db){setError("AdBridge database is not connected.");setLoading(false);return}
+  const{data:{user},error:authError}=await db.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile}=await db.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(["creator","publisher"].includes(profile?.role||"")&&(!profile||!profile.verified)){window.location.href="/creator/verification";return}
   const [c,t,f,p,a]=await Promise.all([
    supabase.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
    supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
