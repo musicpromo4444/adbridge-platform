@@ -67,7 +67,7 @@ export default function AdvertiserBudget() {
       <div className="formCard wide">
         <span className="eyebrow">CAMPAIGN BUDGET CONTROL</span>
         <h1>Know where every <em>naira goes.</em></h1>
-        <p>Only provider-confirmed campaign funding is treated as available money. Creator and publisher payments already committed to delivery are deducted from the remaining funded balance.</p>
+        <p>Only provider-confirmed campaign funding is treated as available money. Creator payments already committed to delivery are deducted from the remaining funded balance.</p>
         {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => window.location.reload()}>Retry budget</button></div>}
         {!error && <section className="statsGrid" aria-label="Budget totals">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : money(totals.confirmed)}</strong><small>Confirmed ledger entries only</small></div>
