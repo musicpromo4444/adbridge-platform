@@ -27,7 +27,6 @@ const links = [
   {href:"/creator/studio",title:"AI Studio",desc:"Prepare campaign content and creative",icon:"✧"},
   {href:"/creator/ai",title:"AI Post",desc:"Generate post drafts and captions",icon:"✦"},
   {href:"/creator/post",title:"Post Studio",desc:"Edit and save your social post",icon:"▣"},
-  {href:"/rankings",title:"Global rankings",desc:"Worldwide top creators and advertisers",icon:"№"},
   {href:"/notifications",title:"Notifications",desc:"Check reviews, updates and notices",icon:"◉"},
   {href:"/integrations",title:"Integration hub",desc:"Connect accounts and setup tracking",icon:"↔"},
 ];
