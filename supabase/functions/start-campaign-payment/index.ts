@@ -33,6 +33,7 @@ Deno.serve(async(req:Request)=>{
  if(!Number.isFinite(rate))rate=10;
  rate=Math.max(0,Math.min(100,rate));
  const terms=quote(gross,rate);
+ if(terms.net_delivery_budget<=0)return json({error:"This commission rate leaves no delivery budget. Lower the platform commission before funding."},422);
  const preview=body.preview===true;
  if(preview)return json({preview:true,...terms});
  if(body.expected_quote){
