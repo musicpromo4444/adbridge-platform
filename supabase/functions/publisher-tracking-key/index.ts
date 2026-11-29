@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
   const { data: profile, error: profileError } = await db
     .from("profiles").select("role").eq("id", actorId).maybeSingle();
   if (profileError) return json({ error: "Publisher access could not be checked" }, 503);
-  if (profile?.role !== "publisher") return json({ error: "Publisher access is required" }, 403);
+  if (!["creator", "publisher"].includes(profile?.role || "")) return json({ error: "Creator account access is required" }, 403);
 
   const { data: property, error: propertyError } = await db
     .from("publisher_properties").select("id,publisher_id,verified")
