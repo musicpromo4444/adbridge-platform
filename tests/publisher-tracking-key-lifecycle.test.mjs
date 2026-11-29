@@ -66,14 +66,14 @@ test("publisher integration UI exposes real status, rotation, and revocation act
   assert.match(page, /action: "rotate"/);
   assert.match(page, /action: "revoke"/);
   assert.match(page, /Revoke active signing key/);
-  assert.match(page, /properties\.map\(p =>/);
+  assert.match(page, /properties\.filter\(property => property\.verified\)/);
   assert.match(page, /!selected\?\.verified/);
   assert.match(page, /keyStatus\?\.active/);
 });
 
 test("publisher integration guide documents the lifecycle and one-time secret response", () => {
-  assert.match(docs, /"action": "status"/);
-  assert.match(docs, /"action": "revoke"/);
-  assert.match(docs, /never returns `secret_value`/);
+  assert.match(docs, /"action":"status"/);
+  assert.match(docs, /"action":"revoke"/);
+  assert.match(docs, /never return `secret_value`/i);
   assert.match(docs, /audit record/i);
 });
