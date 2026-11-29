@@ -46,6 +46,7 @@ export default function Advertiser() {
     if (initial) setLoading(true);
     else setRefreshing(true);
     setError("");
+    setBudgetReady(false);
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
@@ -62,6 +63,12 @@ export default function Advertiser() {
       supabase.rpc("get_my_campaign_budget_summary")
     ]);
 
+    if (profileResult.error) {
+      setError("We could not verify your advertiser account. Please refresh and try again.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     if (!profileResult.data || profileResult.data.role !== "advertiser") {
       window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
       return;
@@ -89,8 +96,14 @@ export default function Advertiser() {
 
     setCampaigns(owned);
     setSubmissions(submissionRows);
-    if (!budgetResult.error) { setBudgetRows((budgetResult.data || []) as BudgetSummary[]); setBudgetReady(true); }
-    else setError("Campaigns loaded, but confirmed budget balances could not be verified.");
+    if (!budgetResult.error) {
+      setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
+      setBudgetReady(true);
+    } else {
+      setBudgetRows([]);
+      setBudgetReady(false);
+      setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+    }
     setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
     setUpdatedAt(new Date());
     setLoading(false);
