@@ -5,6 +5,10 @@ import { readFile } from "node:fs/promises";
 const startPayment = await readFile(new URL("../supabase/functions/start-campaign-payment/index.ts", import.meta.url), "utf8");
 const verifyPayment = await readFile(new URL("../supabase/functions/verify-campaign-payment/index.ts", import.meta.url), "utf8");
 const fundClient = await readFile(new URL("../app/advertiser/fund/fund-client.tsx", import.meta.url), "utf8");
+const advertiserCampaigns = await readFile(new URL("../app/advertiser/campaigns/page.tsx", import.meta.url), "utf8");
+const adminCampaigns = await readFile(new URL("../app/admin/campaigns/page.tsx", import.meta.url), "utf8");
+const lifecyclePage = await readFile(new URL("../app/admin/campaign-lifecycle/page.tsx", import.meta.url), "utf8");
+const lifecycleTypes = await readFile(new URL("../lib/admin-campaign-lifecycle.d.mts", import.meta.url), "utf8");
 const confirmFunding = await readFile(new URL("../supabase/migrations/20261129080019_confirm_campaign_funding_snapshots_commission.sql", import.meta.url), "utf8");
 const payoutCaps = await readFile(new URL("../supabase/migrations/20261129080033_cap_creator_payouts_at_net_delivery_budget.sql", import.meta.url), "utf8");
 const reconciliation = await readFile(new URL("../supabase/migrations/20261129080215_financial_reconciliation_net_delivery_and_platform_fees.sql", import.meta.url), "utf8");
@@ -22,6 +26,11 @@ test("checkout quotes 10 percent commission and net delivery before payment", ()
   assert.match(fundClient, /Funding breakdown/);
   assert.match(fundClient, /Net delivery budget/);
   assert.match(fundClient, /Review funding breakdown/);
+  assert.match(advertiserCampaigns, /NET DELIVERY BUDGET/);
+  assert.match(advertiserCampaigns, /PLATFORM COMMISSION/);
+  assert.match(adminCampaigns, /Net delivery/);
+  assert.match(lifecyclePage, /Net delivery budget/);
+  assert.match(lifecycleTypes, /net_delivery_budget: number/);
 });
 
 test("funding confirmation records the commission and stores the net delivery cap", () => {
