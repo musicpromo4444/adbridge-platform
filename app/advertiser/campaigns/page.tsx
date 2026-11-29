@@ -211,7 +211,7 @@ export default function Campaigns() {
           <div className="opps">
             {filtered.map(c => {
               const isTerminal = ["closed", "cancelled", "completed"].includes(c.status);
-              const canActivate = c.status === "funded" || c.status === "paused";
+              const canActivate = (c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) > 0;
               return (
                 <article key={c.id}>
                   <div className="choiceRow">
@@ -238,7 +238,8 @@ export default function Campaigns() {
                     {canActivate && <button className="primary" disabled={busy === c.id} onClick={() => void changeStatus(c.id, "active")}>{busy === c.id ? "Saving…" : c.status === "funded" ? "Activate campaign" : "Resume campaign"}</button>}
                     {!isTerminal && <button className="secondary" disabled={busy === c.id} onClick={() => void openStopConfirmation(c, "closed")}>{busy === c.id ? "Calculating…" : "Close campaign"}</button>}
                   </div>
-                  {c.status === "funded" && <small>Funding is confirmed. Activation is permitted only when the full campaign budget has been received.</small>}
+                  {c.status === "funded" && <small>Funding is confirmed. Activation is permitted only when gross funding is complete and net delivery budget is positive.</small>}
+                  {(c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) <= 0 && <div className="infoBox">This campaign has no net delivery budget and cannot be activated. Contact AdBridge support for funding review.</div>}
                   {isTerminal && <small>This campaign is in a terminal state. Create a new campaign to launch different work.</small>}
                 </article>
               );
