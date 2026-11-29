@@ -7,7 +7,7 @@ const migration = await read("../supabase/migrations/20261121175000_adbridge_cam
 const advertiserPage = await read("../app/advertiser/campaigns/page.tsx");
 const creatorPage = await read("../app/creator/work/page.tsx");
 const notificationPage = await read("../app/notifications/page.tsx");
-const publisherPage = await read("../app/publisher/page.tsx");
+const creatorPublishingPage = await read("../app/creator/publishing/page.tsx");
 const lifecycleTypes = await read("../lib/campaign-lifecycle.ts");
 const lifecycleSqlTest = await read("../supabase/tests/campaign_budget_completion.sql");
 
@@ -72,13 +72,13 @@ test("notification migration upgrades a pre-existing inbox table in place", () =
   assert.match(lifecycleSqlTest, /notifications_campaign_id_fkey/i);
 });
 
-test("frontend exposes completion reason and uses the shared notification inbox", () => {
+test("creator publishing uses the shared notification inbox", () => {
   assert.match(advertiserPage, /completionReasonLabel/);
   assert.match(creatorPage, /completionReasonSummary/);
   assert.doesNotMatch(creatorPage, /Completed and paid\./i);
   assert.match(creatorPage, /campaign\?\.status === "completed" \?/);
   assert.match(notificationPage, /from\("notifications"\)/);
-  assert.match(publisherPage, /href="\/notifications"/);
+  assert.match(creatorPublishingPage, /NotificationBell/);
   assert.match(notificationPage, /update\(\{\s*is_read:\s*true\s*\}\)/);
   assert.match(lifecycleTypes, /budget_exhausted/);
   assert.match(lifecycleTypes, /target_reached/);
