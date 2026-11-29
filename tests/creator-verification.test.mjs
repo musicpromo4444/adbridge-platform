@@ -10,7 +10,7 @@ const secureSubmit=read("../supabase/migrations/20261127191000_lock_creator_subm
 test("creator verification submissions use a server-validated owner-bound RPC",()=>{
   assert.match(creator,/rpc\("submit_creator_verification"/);
   assert.doesNotMatch(creator,/from\("creator_verification_submissions"\)\.insert/);
-  assert.match(secureSubmit,/new.status/);
+  assert.match(secureSubmit,/status='pending'/);
   assert.match(secureSubmit,/https:\/\//);
   assert.match(secureSubmit,/revoke insert,update,delete on public\.creator_verification_submissions/);
 });
@@ -18,5 +18,6 @@ test("creator verification submissions use a server-validated owner-bound RPC",(
 test("admin review uses the admin-only verification RPC and records the review decision",()=>{
   assert.match(admin,/rpc\("admin_review_creator_verification"/);
   assert.match(admin,/status/);
-  assert.match(admin,/review_note/);
+  assert.match(admin,/p_admin_note/);
+  assert.match(admin,/admin_note/);
 });
