@@ -26,7 +26,7 @@ test("verification checks the exact saved reference, currency, amount and campai
   assert.match(verify,/auth\.getUser\(\)/);
   assert.match(verify,/eq\("advertiser_id",\s*authData\.user\.id\)/);
   assert.match(verify,/eq\("provider_reference",\s*reference\)/);
-  assert.match(verify,/pending\.status!=="pending"/);
+  assert.match(verify,/pending\.status\s*!==\s*"pending"/);
   assert.match(verify,/result\?\.data\?\.status !== "success"/);
   assert.match(verify,/currency\|\| ""\)\.toUpperCase\(\) !== "NGN"/);
   assert.match(verify,/paidAmount/);
