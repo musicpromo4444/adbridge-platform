@@ -29,7 +29,7 @@ test("only service_role can call the credential reader and writer", () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.upsert_creator_platform_credentials/i);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.upsert_creator_platform_credentials\(uuid, text, text, text, text, timestamptz, boolean\)\s+TO service_role/i);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.upsert_creator_platform_credentials\(uuid, text, text, text, text, timestamptz\)\s+TO service_role/i);
-  assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION public\.upsert_creator_platform_credentials\([\s\S]*\)\s+TO authenticated/i);
+  assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION public\.upsert_creator_platform_credentials\([^)]*\)\s+TO authenticated/i);
 });
 
 test("disconnect derives the creator from auth.uid and clears stored credentials", () => {
