@@ -31,7 +31,7 @@ export default function Admin(){
   const us=users.data||[],cs=campaigns.data||[],ss=subs.data||[],ps=payments.data||[],ws=withdrawals.data||[],ad=ads.data||[],pa=publisherApps.data||[],pr=properties.data||[],ff=fraudFlags.data||[],fh=fraudHealth.data||{};
   setAllow(settings.data?.allow_new_campaigns??false);
   setStats({
-   users:us.length,creators:us.filter((x:any)=>["creator","publisher"].includes(x.role)).length,verifiedCreators:us.filter((x:any)=>["creator","publisher"].includes(x.role)&&x.verified).length,advertisers:us.filter((x:any)=>x.role==="advertiser").length,publishers:0,
+   users:us.length,creators:us.filter((x:any)=>x.role==="creator").length,verifiedCreators:us.filter((x:any)=>x.role==="creator"&&x.verified).length,advertisers:us.filter((x:any)=>x.role==="advertiser").length,publishers:0,
    campaigns:cs.length,active:cs.filter((x:any)=>x.status==="active").length,fundedCampaigns:cs.filter((x:any)=>x.status==="funded").length,paused:cs.filter((x:any)=>x.status==="paused").length,closed:cs.filter((x:any)=>x.status==="closed").length,
    submissions:ss.length,pendingReviews:ss.filter((x:any)=>x.status==="waiting"||x.status==="submitted").length,payments:ps.length,
    confirmedFunding:ps.filter((x:any)=>x.type==="funding"&&["held","released"].includes(x.status)).reduce((a:number,x:any)=>a+Number(x.amount||0),0),

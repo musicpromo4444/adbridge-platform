@@ -56,7 +56,7 @@ export default function AdminCampaigns(){
   async function setStatus(status:string){
     if(!supabase||!selected)return;
     if(status==="active"&&(Number(selected.funded_amount||0)<Number(selected.max_budget||0)||Number(selected.net_delivery_budget||0)<=0||selected.admin_review_status!=="approved"||!due(selected.scheduled_launch_at))){
-      setError("Activation requires full gross funding, positive net delivery budget, admin approval, and the 24-hour launch notice period.");
+      setError("A positive net delivery budget before activation is required, together with full gross funding, admin approval, and the 24-hour launch notice period.");
       return;
     }
     setBusy(true);setError("");setMessage("");
