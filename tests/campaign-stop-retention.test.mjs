@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile(new URL("../supabase/migrations/20261129074246_campaign_stop_retention_by_verified_delivery.sql", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/advertiser/campaigns/page.tsx", import.meta.url), "utf8");
 const adminSettings = await readFile(new URL("../app/admin/settings/page.tsx", import.meta.url), "utf8");
+const adminCampaigns = await readFile(new URL("../app/admin/campaigns/page.tsx", import.meta.url), "utf8");
+const stopStatusMigration = await readFile(new URL("../supabase/migrations/20261129080730_route_campaign_pause_and_closure_through_confirmation.sql", import.meta.url), "utf8");
 const customCpaMigration = await readFile(new URL("../supabase/migrations/20261129075500_count_custom_cpa_actions_for_retention.sql", import.meta.url), "utf8");
 const commissionMigration = await readFile(new URL("../supabase/migrations/20261129075600_include_platform_commission_in_cancellation_retention.sql", import.meta.url), "utf8");
 
@@ -42,5 +44,8 @@ test("pause remains fee-free and UI presents verified delivery, retention and re
   assert.match(page, /Cancellation retention tiers/);
   assert.match(adminSettings, /Verified delivery retention tiers/);
   assert.match(adminSettings, /These tiers are fixed and cannot be manually overridden/);
+  assert.match(adminCampaigns, /Close with refund review/);
+  assert.match(adminCampaigns, /process-campaign-refund/);
+  assert.match(stopStatusMigration, /confirm_campaign_stop for pause or closure/);
   assert.doesNotMatch(adminSettings, /Campaign closure fee \(%\)/);
 });
