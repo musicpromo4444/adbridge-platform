@@ -18,5 +18,5 @@ test("creator verification submissions use a server-validated owner-bound RPC",(
 test("admin review uses the admin-only verification RPC and records the review decision",()=>{
   assert.match(admin,/rpc\("admin_review_creator_verification"/);
   assert.match(admin,/status/);
-  assert.match(admin,/review_note/);
+  assert.match(admin,/p_admin_note/);\n  assert.match(admin,/admin_note/);
 });
