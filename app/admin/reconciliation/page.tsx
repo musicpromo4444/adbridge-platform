@@ -10,8 +10,9 @@ type Reconciliation={
   totals:Record<string,number>;
   campaigns:Array<{
     campaign_id:string;campaign_name:string;campaign_status:string;
-    max_budget:number;campaign_funded_amount:number;ledger_funding:number;
-    ledger_refunds:number;committed_creator_payouts:number;
+    max_budget:number;net_delivery_budget:number;campaign_funded_amount:number;ledger_funding:number;
+    ledger_refunds:number;platform_fee_total:number;platform_fee_released:number;platform_fee_held:number;cancellation_retention_total:number;
+    refunds_pending:number;refunds_confirmed:number;refunds_total:number;committed_creator_payouts:number;
     released_creator_payouts:number;funding_difference:number;payout_overrun:number;
     funding_records:number;payout_records:number;
   }>;
@@ -60,6 +61,13 @@ export default function FinancialReconciliation(){
           <div><b>CREATOR PAYOUTS COMMITTED</b><strong>{money(t.creator_payouts_committed||0)}</strong></div>
           <div><b>CREATOR PAYOUTS RELEASED</b><strong>{money(t.creator_payouts_released||0)}</strong></div>
           <div><b>CREATOR PAYOUTS HELD</b><strong>{money(t.creator_payouts_held||0)}</strong></div>
+          <div><b>PLATFORM FEES TOTAL</b><strong>{money(t.platform_fees_total||0)}</strong></div>
+          <div><b>PLATFORM FEES RELEASED</b><strong>{money(t.platform_fees_released||0)}</strong></div>
+          <div><b>PLATFORM FEES HELD</b><strong>{money(t.platform_fees_held||0)}</strong></div>
+          <div><b>CANCELLATION RETENTION</b><strong>{money(t.cancellation_retention_total||0)}</strong></div>
+          <div><b>REFUNDS PENDING</b><strong>{money(t.refunds_pending||0)}</strong></div>
+          <div><b>REFUNDS CONFIRMED</b><strong>{money(t.refunds_confirmed||0)}</strong></div>
+          <div><b>REFUNDS TOTAL</b><strong>{money(t.refunds_total||0)}</strong></div>
           <div><b>PENDING FUNDING</b><strong>{money(t.pending_funding||0)}</strong></div>
           <div><b>WITHDRAWALS PENDING</b><strong>{money(t.withdrawals_pending||0)}</strong></div>
           <div><b>WITHDRAWALS APPROVED</b><strong>{money(t.withdrawals_approved||0)}</strong></div>
@@ -69,7 +77,7 @@ export default function FinancialReconciliation(){
         </div>
         <div className="infoBox">
           <b>Reconciliation rules</b>
-          <p>Confirmed funding ledger entries are compared with each campaign's funded amount. Creator payouts in pending, held or released states are checked against the campaign's net funded budget after recorded refunds. Withdrawals are shown separately because they represent transfers from creator balances, not a second campaign expense.</p>
+          <p>Confirmed funding ledger entries are compared with each campaign's funded amount. Creator payouts in pending, held or released states are checked against the campaign's net delivery budget after recorded refunds. Platform commission and cancellation retention are shown separately, and refund totals include pending, confirmed and completed refunds. Withdrawals are shown separately because they represent transfers from creator balances, not a second campaign expense.</p>
         </div>
         <h2>Discrepancies requiring review · {data.issue_count}</h2>
         {data.issues.length?<div className="opps">{data.issues.map((issue,i)=><article key={issue.campaign_id+"-"+i}>
@@ -93,8 +101,10 @@ export default function FinancialReconciliation(){
           <b>{c.campaign_status.toUpperCase()}</b>
           <h3>{c.campaign_name}</h3>
           <p>Funding ledger: {money(c.ledger_funding)} · Campaign funded amount: {money(c.campaign_funded_amount)}</p>
-          <p>Refunds: {money(c.ledger_refunds)} · Committed payouts: {money(c.committed_creator_payouts)} · Released: {money(c.released_creator_payouts)}</p>
-          <small>Budget {money(c.max_budget)} · {c.funding_records} funding records · {c.payout_records} payout records</small>
+          <p>Gross budget: {money(c.max_budget)} · Net delivery budget: {money(c.net_delivery_budget)}</p>
+          <p>Platform fees: {money(c.platform_fee_total)} · Released: {money(c.platform_fee_released)} · Held: {money(c.platform_fee_held)} · Cancellation retention: {money(c.cancellation_retention_total)}</p>
+          <p>Refunds: {money(c.refunds_total)} · Pending: {money(c.refunds_pending)} · Confirmed: {money(c.refunds_confirmed)} · Committed payouts: {money(c.committed_creator_payouts)} · Released: {money(c.released_creator_payouts)}</p>
+          <small>{c.funding_records} funding records · {c.payout_records} payout records</small>
         </article>)}</div>:<div className="successBox">No campaigns have financial records yet.</div>}
       </>}
     </div>
