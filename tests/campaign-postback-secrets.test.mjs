@@ -42,7 +42,9 @@ test("secret management authenticates the advertiser and returns plaintext only 
   assert.match(source, /rotate_campaign_postback_secret/);
   assert.match(source, /if \(action === "status"\)/);
   assert.match(source, /secret,\s*rotated_at/);
-  assert.doesNotMatch(source, /secret_hash\s*:/);
+  assert.match(source,/p_secret_hash:\s*secretHash/);
+  assert.match(source,/const secretHash = await sha256Hex\(secret\)/);
+  assert.doesNotMatch(source,/p_secret_hash:\s*secret\s*[,}]/);
 });
 
 test("conversion webhook uses campaign credentials, matches the live click-slug RPC contract and hides creator identity", async () => {
