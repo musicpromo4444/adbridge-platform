@@ -24,11 +24,11 @@ test("start function derives advertiser and amount from the owned draft campaign
 
 test("verification checks the exact saved reference, currency, amount and campaign owner",()=>{
   assert.match(verify,/auth\.getUser\(\)/);
-  assert.match(verify,/eq\("advertiser_id",authData\.user\.id\)/);
-  assert.match(verify,/eq\("provider_reference",reference\)/);
-  assert.match(verify,/pending\.status!=="pending"/);
+  assert.match(verify,/eq\("advertiser_id",\s*authData\.user\.id\)/);
+  assert.match(verify,/eq\("provider_reference",\s*reference\)/);
+  assert.match(verify,/pending\.status\s*!==\s*"pending"/);
   assert.match(verify,/result\?\.data\?\.status !== "success"/);
-  assert.match(verify,/currency\|\| ""\)\.toUpperCase\(\) !== "NGN"/);
+  assert.match(verify,/currency\s*\|\|\s*""\)\.toUpperCase\(\)\s*!==\s*"NGN"/);
   assert.match(verify,/paidAmount/);
   assert.match(verify,/rpc\("confirm_campaign_funding"/);
   assert.doesNotMatch(verify,/from\("campaign_payments"\)\.(insert|update)/);
@@ -39,7 +39,7 @@ test("funding frontend starts checkout through the Edge Function and verifies re
   assert.match(fundPage,/start-campaign-payment/);
   assert.match(fundPage,/verify-campaign-payment/);
   assert.match(fundPage,/authorization_url/);
-  assert.match(fundPage,/checkout\.paystack\.com/);
+  assert.match(fundPage,/window\.location\.href\s*=\s*data\.authorization_url/);
 });
 
 test("payment Edge Functions require JWTs and are included in Deno CI",()=>{
