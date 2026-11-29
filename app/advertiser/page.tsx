@@ -176,7 +176,6 @@ export default function Advertiser() {
       <section className="quick">
         <h2>Manage your advertising</h2>
         <div className="quickGrid">
-          <Link href="/rankings"><b>№</b><span>Global Rankings</span><small>See top advertisers and publishers</small></Link>
           <Link href="/advertiser/new"><b>＋</b><span>Create campaign</span><small>Set your brief, audience and budget</small></Link>
           <Link href="/advertiser/campaigns"><b>▤</b><span>All campaigns</span><small>Edit drafts, pause or close campaigns</small></Link>
           <Link href="/advertiser/delivery"><b>▶</b><span>Delivery control centre</span><small>Publisher placements, campaign delivery setup and readiness</small></Link>
