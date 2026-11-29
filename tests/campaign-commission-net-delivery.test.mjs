@@ -22,7 +22,7 @@ test("checkout quotes 10 percent commission and net delivery before payment", ()
 });
 
 test("funding confirmation records the commission and stores the net delivery cap", () => {
-  assert.match(confirmFunding, /insert into public\.campaign_payments[\s\S]*'platform_fee'/);
+  assert.match(confirmFunding, /insert into public\.campaign_payments[\s\S]*'platform_fee'/i);
   assert.match(confirmFunding, /platform_commission_rate/);
   assert.match(confirmFunding, /net_delivery_budget/);
   assert.match(verifyPayment, /platform_fee_amount/);
