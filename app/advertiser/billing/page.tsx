@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type PaymentRow = {
@@ -22,11 +22,12 @@ export default function AdvertiserBilling() {
   const [rows, setRows] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    async function load() {
-      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); return; }
+  const load = useCallback(async (initial = false) => {
+      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); setRefreshing(false); return; }
+      if (initial) setLoading(true); else setRefreshing(true);
+      setError("");
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) { window.location.href = "/login"; return; }
       const { data: ownedCampaigns, error: campaignError } = await supabase
@@ -34,12 +35,12 @@ export default function AdvertiserBilling() {
         .select("id")
         .eq("advertiser_id", user.id);
       if (campaignError) {
-        if (live) { setError("We couldn't load your billing history."); setLoading(false); }
+        setError("We couldn't load your billing history."); setLoading(false); setRefreshing(false);
         return;
       }
       const campaignIds = (ownedCampaigns || []).map(c => c.id);
       if (!campaignIds.length) {
-        if (live) { setRows([]); setLoading(false); }
+        setRows([]); setLoading(false); setRefreshing(false);
         return;
       }
       const { data, error: queryError } = await supabase
@@ -48,14 +49,13 @@ export default function AdvertiserBilling() {
         .in("campaign_id", campaignIds)
         .in("type", ["funding", "refund", "creator_payment"])
         .order("created_at", { ascending: false });
-      if (!live) return;
       if (queryError) setError("We couldn't load your billing history.");
       else setRows((data || []) as PaymentRow[]);
       setLoading(false);
-    }
-    void load();
-    return () => { live = false; };
+      setRefreshing(false);
   }, []);
+
+  useEffect(() => { void load(true); }, [load]);
 
   const totals = useMemo(() => ({
     confirmed: rows.filter(r => r.type === "funding" && ["held", "released"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
@@ -72,6 +72,7 @@ export default function AdvertiserBilling() {
         <span className="eyebrow">ADVERTISER BILLING</span>
         <h1>Your campaign <em>payments.</em></h1>
         <p>View campaign funding and refund records. Confirmed campaign funds remain allocated to the campaign until valid delivery and payout rules are met.</p>
+        <div className="choiceRow"><button type="button" className="secondary" onClick={() => void load()} disabled={loading || refreshing}>{refreshing ? "Refreshing…" : "Refresh billing"}</button></div>
         {!error && <div className="statsGrid">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : naira(totals.confirmed)}</strong></div>
           <div><b>AWAITING CONFIRMATION</b><strong>{loading ? "—" : naira(totals.pending)}</strong></div>
@@ -79,7 +80,7 @@ export default function AdvertiserBilling() {
           <div><b>PAYOUTS HELD FOR REVIEW</b><strong>{loading ? "—" : naira(totals.held)}</strong></div>
           <div><b>REFUNDS RECORDED</b><strong>{loading ? "—" : naira(totals.refunded)}</strong></div>
         </div>}
-        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => window.location.reload()}>Retry billing</button></div>}
+        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry billing</button></div>}
         {loading && <div className="successBox">Loading billing history…</div>}
         {!loading && !error && rows.length === 0 && (
           <div className="notificationEmpty"><h2>No billing records yet</h2><p>When you fund a campaign, the payment record will appear here.</p><Link href="/advertiser/new">Create a campaign →</Link></div>
