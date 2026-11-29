@@ -18,7 +18,7 @@ export default function CreatorLayout({children}:{children:ReactNode}){
    const{data:profile,error}=await supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
    if(!live)return;
    if(error){setReady(true);return}
-   if(profile?.role==="creator"&&!profile.verified){window.location.href="/creator/verification";return}
+   if(["creator","publisher"].includes(profile?.role||"")&&!profile.verified){window.location.href="/creator/verification";return}
    if(!["creator","publisher"].includes(profile?.role||"")){window.location.href="/";return}
    setReady(true);
   }
