@@ -83,6 +83,7 @@ export default function Advertiser() {
 
     setCampaigns(owned);
     setSubmissions(submissionRows);
+    if (!budgetResult.error) setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
     setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
     setUpdatedAt(new Date());
     setLoading(false);
@@ -96,8 +97,9 @@ export default function Advertiser() {
   const stats = useMemo(() => ({
     total: campaigns.length,
     active: campaigns.filter(c => c.status === "active").length,
-    funded: campaigns.reduce((n, c) => n + Number(c.funded_amount || 0), 0),
-    planned: campaigns.reduce((n, c) => n + Number(c.max_budget || 0), 0),
+    funded: budgetRows.reduce((n, row) => n + Number(row.held_funding || 0), 0),
+    remaining: budgetRows.reduce((n, row) => n + Number(row.remaining_budget || 0), 0),
+    committed: budgetRows.reduce((n, row) => n + Number(row.committed_spend || 0), 0),
     awaitingReview: submissions.filter(s => s.status === "waiting").length,
     approved: submissions.filter(s => s.status === "approved").length
   }), [campaigns, submissions, budgetRows]);
@@ -133,7 +135,8 @@ export default function Advertiser() {
         <div><b>CAMPAIGNS</b><strong>{loading ? "—" : stats.total}</strong><small>All your campaigns</small></div>
         <div><b>ACTIVE</b><strong>{loading ? "—" : stats.active}</strong><small>Currently running</small></div>
         <div><b>FUNDS CONFIRMED</b><strong>{loading ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
-        <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>\n        <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
+        <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>
+        <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
         <div><b>AWAITING REVIEW</b><strong>{loading ? "—" : stats.awaitingReview}</strong><small>Submissions awaiting AdBridge</small></div>
         <div><b>APPROVED WORK</b><strong>{loading ? "—" : stats.approved}</strong><small>Submissions approved by review</small></div>
       </section>
