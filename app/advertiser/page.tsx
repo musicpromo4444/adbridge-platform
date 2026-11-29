@@ -19,6 +19,7 @@ type Campaign = {
   created_at: string;
 };
 type Submission = { campaign_id: string; status: string };
+type BudgetSummary = { held_funding:number; committed_spend:number; remaining_budget:number };
 
 const money = (value: number) =>
   "₦" + value.toLocaleString("en-NG", { maximumFractionDigits: 2 });
@@ -27,6 +28,7 @@ const readable = (value: string) => value.replaceAll("_", " ");
 export default function Advertiser() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [budgetRows, setBudgetRows] = useState<BudgetSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -50,12 +52,13 @@ export default function Advertiser() {
       return;
     }
 
-    const [campaignResult, profileResult] = await Promise.all([
+    const [campaignResult, profileResult, budgetResult] = await Promise.all([
       supabase.from("campaigns")
         .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false }),
-      supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
+      supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+      supabase.rpc("get_my_campaign_budget_summary")
     ]);
 
     if (campaignResult.error) {
@@ -97,7 +100,7 @@ export default function Advertiser() {
     planned: campaigns.reduce((n, c) => n + Number(c.max_budget || 0), 0),
     awaitingReview: submissions.filter(s => s.status === "waiting").length,
     approved: submissions.filter(s => s.status === "approved").length
-  }), [campaigns, submissions]);
+  }), [campaigns, submissions, budgetRows]);
 
   return (
     <main className="dashboard">
@@ -130,7 +133,7 @@ export default function Advertiser() {
         <div><b>CAMPAIGNS</b><strong>{loading ? "—" : stats.total}</strong><small>All your campaigns</small></div>
         <div><b>ACTIVE</b><strong>{loading ? "—" : stats.active}</strong><small>Currently running</small></div>
         <div><b>FUNDS CONFIRMED</b><strong>{loading ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
-        <div><b>PLANNED BUDGET</b><strong>{loading ? "—" : money(stats.planned)}</strong><small>Maximum budgets set</small></div>
+        <div><b>REMAINING FUNDED BUDGET</b><strong>{loading ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>\n        <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
         <div><b>AWAITING REVIEW</b><strong>{loading ? "—" : stats.awaitingReview}</strong><small>Submissions awaiting AdBridge</small></div>
         <div><b>APPROVED WORK</b><strong>{loading ? "—" : stats.approved}</strong><small>Submissions approved by review</small></div>
       </section>
