@@ -40,7 +40,7 @@ export default function PayoutDetails(){
  <label>Mobile money provider</label><input className="textInput" value={d.mobile_money_provider||""} onChange={e=>set("mobile_money_provider",e.target.value)} placeholder="Provider name"/>
  <label>Mobile money number</label><input className="textInput" value={d.mobile_number||""} onChange={e=>set("mobile_number",e.target.value)} placeholder="Include country code"/>
  </>}
- <div className="infoBox"><b>Privacy and payment handling</b><p>Your payout destination is private and is not displayed publicly. AdBridge administrators can access it only to process and verify withdrawals. Saving details does not itself initiate a transfer. Availability, fees and supported currencies will be confirmed before a transfer is made.</p></div>
+ <div className="infoBox"><b>Privacy and payment handling</b><p>Your payout destination is private and is not displayed publicly. AdBridge administrators can access it only to process and verify withdrawals. Saving details does not itself initiate a transfer. A flat $1 fee is deducted from each withdrawal. Nigerian NGN bank transfers use Paystack; international payouts are processed manually.</p></div>
  {error&&<div className="successBox">{error}</div>}{message&&<div className="successBox">✓ {message}</div>}
  <button className="primary" disabled={saving} onClick={save}>{saving?"Saving…":"Save payout details →"}</button>
  </>}</div></main>
