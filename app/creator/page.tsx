@@ -22,6 +22,7 @@ const links = [
   {href:"/creator/connections",title:"Social connections",desc:"Connect social accounts for supported verification",icon:"◎"},
   {href:"/creator/verification",title:"Creator verification",desc:"Submit your public AdBridge promotion post",icon:"◆"},
   {href:"/creator/analytics",title:"Analytics",desc:"Review verified views, clicks and results",icon:"▥"},
+  {href:"/reports",title:"Reports",desc:"Export your verified performance and earnings",icon:"▤"},
   {href:"/creator/earnings",title:"Earnings & withdrawals",desc:"Balances, holds, payout methods and history",icon:"₦"},
   {href:"/creator/profile",title:"Public profile",desc:"Update your creator profile and bio",icon:"●"},
   {href:"/creator/studio",title:"AI Studio",desc:"Prepare campaign content and creative",icon:"✧"},
