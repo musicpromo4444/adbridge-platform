@@ -10,8 +10,8 @@ type Job = {
   status: string;
   campaigns: { name: string; payment_rate: number | null; platform: string | null } | { name: string; payment_rate: number | null; platform: string | null }[] | null;
 };
-type PublisherProperty = { id:string; name:string; property_type:string; verified:boolean };
-type PublisherApplication = { status:string };
+type CreatorProperty = { id:string; name:string; property_type:string; verified:boolean };
+type PlacementApplication = { status:string };
 const first = <T,>(value:T|T[]|null|undefined):T|null => Array.isArray(value) ? value[0] ?? null : value ?? null;
 
 const links = [
@@ -66,8 +66,8 @@ export default function CreatorDashboard() {
     active:jobs.filter(j=>["accepted","in_progress"].includes(j.status)).length,
     submitted:jobs.filter(j=>j.status==="submitted").length,
     approved:jobs.filter(j=>["approved","completed","paid"].includes(j.status)).length,
-    publisherApplied:applications.filter(a=>a.status==="applied").length,
-    publisherApproved:applications.filter(a=>a.status==="approved").length,
+    placementApplied:applications.filter(a=>a.status==="applied").length,
+    placementApproved:applications.filter(a=>a.status==="approved").length,
     verifiedProperties:properties.filter(p=>p.verified).length,
     pendingProperties:properties.filter(p=>!p.verified).length,
   }),[jobs,applications,properties]);
