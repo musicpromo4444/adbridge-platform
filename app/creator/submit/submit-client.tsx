@@ -215,7 +215,7 @@ export default function Submit() {
       setSaving(false);
       return;
     }
-    if (!["active", "funded"].includes(String(campaign.status))) {
+    if (String(campaign.status) !== "active") {
       setError("This campaign is not accepting submissions yet.");
       setSaving(false);
       return;
