@@ -24,10 +24,10 @@ export default function AdminCampaigns(){
   const [stopQuote,setStopQuote]=useState<any|null>(null);
 
   async function load(){
-    if(!supabase){setLoading(false);return;}
+    if(!supabase){setError("AdBridge database is not connected.");setLoading(false);return;}
     setLoading(true);setError("");
     const {data,error:e}=await supabase.from("campaigns").select("id,advertiser_id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,status,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,reviewed_at,approved_at,scheduled_launch_at,created_at,updated_at").order("created_at",{ascending:false});
-    if(e)setError("Could not load campaigns.");
+    if(e){setError("Could not load campaigns. Refresh and try again.");setLoading(false);return;}
     setCampaigns(data||[]);setLoading(false);
   }
   useEffect(()=>{void load();},[]);
@@ -114,7 +114,7 @@ export default function AdminCampaigns(){
       <div className="statsGrid">
         <div><b>Active</b><strong>{active}</strong></div><div><b>Paused</b><strong>{paused}</strong></div><div><b>Pending review</b><strong>{pendingReview}</strong></div><div><b>Scheduled</b><strong>{scheduled}</strong></div><div><b>Total</b><strong>{campaigns.length}</strong></div><div><b>Gross budget</b><strong>{money(totalBudget)}</strong></div><div><b>Commission</b><strong>{money(commission)}</strong></div><div><b>Net delivery</b><strong>{money(netDelivery)}</strong></div><div><b>Funded gross</b><strong>{money(funded)}</strong></div>
       </div>
-      <input className="textInput" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search campaign, goal, platform or ID"/>
+      <div className="choiceRow"><input className="textInput" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search campaign, goal, platform or ID"/><button className="secondary" type="button" onClick={()=>void load()} disabled={loading||busy}>Refresh campaigns</button></div>
       <div className="choices compact">{["all","draft","funded","active","paused","closed","cancelled"].map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>setFilter(x)}>{x}</button>)}</div>
       {message&&<div className="successBox" role="status">✓ {message}</div>}{error&&<div className="successBox" role="alert">{error}</div>}
       {loading?<div className="successBox">Loading campaigns…</div>:<div className="opps">{filtered.map(c=>{const pct=c.max_budget?Math.min(100,Number(c.funded_amount||0)/Number(c.max_budget)*100):0;return <article key={c.id}><b>{String(c.status||"").toUpperCase()} · {String(c.admin_review_status||"pending").toUpperCase()}</b><h3>{c.name||"Unnamed campaign"}</h3><p>{c.goal||"No goal"} · {c.platform||"Any platform"} · {c.payment_method||"Payment not set"}</p><strong>Gross budget: {money(Number(c.max_budget||0))}</strong><p>Commission ({Number(c.platform_commission_rate||0)}%): {money(Number(c.platform_fee_amount||0))} · Net delivery: {money(Number(c.net_delivery_budget||0))}</p><p>Funded gross: {money(Number(c.funded_amount||0))} · Rate: {money(Number(c.payment_rate||0))} · Target: {c.desired_results||0}</p><div className="successBox">Funding: {pct.toFixed(0)}%</div>{c.admin_review_status==="approved"&&c.scheduled_launch_at&&<small>Scheduled launch: {new Date(c.scheduled_launch_at).toLocaleString()}</small>}<button className="secondary" onClick={()=>void selectCampaign(c)}>Manage campaign</button></article>})}{!filtered.length&&<div className="successBox">No campaigns match your search.</div>}</div>}
