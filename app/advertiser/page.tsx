@@ -186,7 +186,7 @@ export default function Advertiser() {
           <Link href="/advertiser/billing"><b>₦</b><span>Billing & payments</span><small>Confirmed funding and refunds</small></Link>
           <Link href="/advertiser/budget"><b>↗</b><span>Budget control</span><small>Confirmed funds, committed payouts and remaining balance</small></Link>
           <Link href="/notifications"><b>◉</b><span>Notifications</span><small>Campaign funding, delivery and review updates</small></Link>
-          <Link href="/integrations"><b>↔</b><span>Integration hub</span><small>Tracking and publisher integrations</small></Link>
+          <Link href="/integrations"><b>↔</b><span>Integration hub</span><small>Tracking and Creator website/app integrations</small></Link>
         </div>
       </section>
     </main>
