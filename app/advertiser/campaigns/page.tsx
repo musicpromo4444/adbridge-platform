@@ -16,6 +16,9 @@ type Campaign = {
   payment_method: string | null;
   payment_rate: number | null;
   funded_amount: number | null;
+  platform_commission_rate: number | null;
+  platform_fee_amount: number | null;
+  net_delivery_budget: number | null;
   completion_reason: string | null;
   completed_at: string | null;
   created_at: string;
@@ -46,7 +49,9 @@ export default function Campaigns() {
   const [stopQuote, setStopQuote] = useState<{
     campaignId: string; campaignName: string; action: "paused" | "closed";
     funded_amount: number; committed_or_spent: number; previous_refunds: number;
-    unspent_balance: number; fee_percent: number; fee_amount: number; refund_amount: number;
+    unspent_balance: number; delivered_results: number; target_results: number; delivery_percent: number;
+    fee_percent: number; retention_percent: number; retention_amount: number; creator_payments_counted: number;
+    platform_fee_amount: number; commission_refund_amount: number; fee_amount: number; refund_amount: number;
     pause_explanation?: string; refund_explanation?: string;
   } | null>(null);
 
@@ -66,7 +71,7 @@ export default function Campaigns() {
     }
     const { data, error: queryError } = await supabase
       .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,completion_reason,completed_at,created_at")
+      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,completion_reason,completed_at,created_at")
       .eq("advertiser_id", user.id)
       .order("created_at", { ascending: false });
     if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
@@ -206,7 +211,7 @@ export default function Campaigns() {
           <div className="opps">
             {filtered.map(c => {
               const isTerminal = ["closed", "cancelled", "completed"].includes(c.status);
-              const canActivate = c.status === "funded" || c.status === "paused";
+              const canActivate = (c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) > 0;
               return (
                 <article key={c.id}>
                   <div className="choiceRow">
@@ -218,8 +223,10 @@ export default function Campaigns() {
                   <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"}</p>
                   <p>{pretty(c.payment_method)} · {money(c.payment_rate)} per result</p>
                   <div className="statsGrid">
-                    <div><b>MAXIMUM BUDGET</b><strong>{money(c.max_budget)}</strong></div>
-                    <div><b>CONFIRMED FUNDING</b><strong>{money(c.funded_amount)}</strong></div>
+                    <div><b>GROSS BUDGET</b><strong>{money(c.max_budget)}</strong></div>
+                    <div><b>PLATFORM COMMISSION ({Number(c.platform_commission_rate || 0)}%)</b><strong>{money(c.platform_fee_amount)}</strong></div>
+                    <div><b>NET DELIVERY BUDGET</b><strong>{money(c.net_delivery_budget)}</strong></div>
+                    <div><b>CONFIRMED GROSS FUNDING</b><strong>{money(c.funded_amount)}</strong></div>
                     <div><b>TARGET RESULTS</b><strong>{Number(c.desired_results || 0).toLocaleString("en-NG")}</strong></div>
                   </div>
                   <div className="choiceRow">
@@ -231,7 +238,8 @@ export default function Campaigns() {
                     {canActivate && <button className="primary" disabled={busy === c.id} onClick={() => void changeStatus(c.id, "active")}>{busy === c.id ? "Saving…" : c.status === "funded" ? "Activate campaign" : "Resume campaign"}</button>}
                     {!isTerminal && <button className="secondary" disabled={busy === c.id} onClick={() => void openStopConfirmation(c, "closed")}>{busy === c.id ? "Calculating…" : "Close campaign"}</button>}
                   </div>
-                  {c.status === "funded" && <small>Funding is confirmed. Activation is permitted only when the full campaign budget has been received.</small>}
+                  {c.status === "funded" && <small>Funding is confirmed. Activation is permitted only when gross funding is complete and net delivery budget is positive.</small>}
+                  {(c.status === "funded" || c.status === "paused") && Number(c.net_delivery_budget || 0) <= 0 && <div className="infoBox">This campaign has no net delivery budget and cannot be activated. Contact AdBridge support for funding review.</div>}
                   {isTerminal && <small>This campaign is in a terminal state. Create a new campaign to launch different work.</small>}
                 </article>
               );
@@ -273,11 +281,19 @@ export default function Campaigns() {
                   <div><b>ORIGINAL CONFIRMED FUNDING</b><strong>{money(stopQuote.funded_amount)}</strong></div>
                   <div><b>COMMITTED / SPENT</b><strong>{money(stopQuote.committed_or_spent)}</strong></div>
                   <div><b>PREVIOUS REFUNDS</b><strong>{money(stopQuote.previous_refunds)}</strong></div>
-                  <div><b>ELIGIBLE UNSPENT BALANCE</b><strong>{money(stopQuote.unspent_balance)}</strong></div>
-                  <div><b>ADBRIDGE CLOSURE FEE ({stopQuote.fee_percent}%)</b><strong>{money(stopQuote.fee_amount)}</strong></div>
+                  <div><b>VERIFIED DELIVERY</b><strong>{stopQuote.delivery_percent}% · {Number(stopQuote.delivered_results).toLocaleString("en-NG")} / {Number(stopQuote.target_results).toLocaleString("en-NG")}</strong></div>
+                  <div><b>CREATOR PAYMENTS COUNTED</b><strong>{money(stopQuote.creator_payments_counted)}</strong></div>
+                  <div><b>PLATFORM COMMISSION ALREADY RETAINED</b><strong>{money(stopQuote.platform_fee_amount)}</strong></div>
+                  <div><b>RETENTION TARGET ({stopQuote.retention_percent}%)</b><strong>{money(stopQuote.retention_amount)}</strong></div>
+                  <div><b>COMMISSION REFUND</b><strong>{money(stopQuote.commission_refund_amount)}</strong></div>
+                  <div><b>ELIGIBLE BALANCE AFTER SPEND</b><strong>{money(stopQuote.unspent_balance)}</strong></div>
+                  <div><b>ADDITIONAL RETENTION</b><strong>{money(stopQuote.fee_amount)}</strong></div>
                   <div><b>ESTIMATED REFUND</b><strong>{money(stopQuote.refund_amount)}</strong></div>
                 </div>
-                <p><b>Closing is permanent.</b> Ad delivery will stop. Confirming closes the campaign and automatically starts Paystack refund processing for eligible Paystack-funded campaigns. Other payment methods remain in the admin settlement queue. The amount is not marked as refunded until Paystack confirms it is processed. Any pending creator delivery or fraud review can affect final settlement.</p>
+                <p><b>Closing is permanent.</b> The retention tier is calculated from verified delivery against your target and original confirmed funding. Creator payouts and platform commission already retained count toward the target. If the commission exceeds the required retention, the excess is included in the refund. Additional retention is only the amount needed to reach the target, recalculated when you confirm.</p>
+                <div className="infoBox"><b>Cancellation retention tiers</b><p>Below 20% delivery: 0% · 20–29%: 30% · 30–39%: 40% · 40–49%: 50% · 50–59%: 70% · 60–69%: 80% · 70–79%: 90% · 80–100%: 100% of original confirmed funding retained in total.</p></div>
+                {stopQuote.creator_payments_counted > stopQuote.retention_amount && <div className="infoBox"><b>Already-paid creator payouts exceed this tier.</b><p>Creator payments cannot be reversed. AdBridge refunds any platform commission above the retention target, but your final retained amount may still exceed the target because creators have already been paid.</p></div>}
+                <p>Confirming closes the campaign and starts Paystack refund processing for eligible Paystack-funded campaigns. Other payment methods remain in the admin settlement queue. The amount is not marked refunded until Paystack confirms processing. Pending creator delivery or fraud review can affect final settlement.</p>
               </>
             )}
             <div className="choiceRow" style={{ marginTop: 20 }}>

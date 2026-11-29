@@ -103,10 +103,12 @@ export default function AdminCampaignLifecycle() {
         <h3>{row.name || "Unnamed campaign"}</h3>
         <p>{row.goal || "No goal recorded"} · {row.platform || "Platform not specified"} · {row.payment_method || "Payment method not recorded"}</p>
         <div className="statsGrid">
-          <div><b>Maximum budget</b><strong>{money(row.max_budget)}</strong></div>
-          <div><b>Confirmed funding</b><strong>{money(row.funded_amount)}</strong></div>
+          <div><b>Gross campaign budget</b><strong>{money(row.max_budget)}</strong></div>
+          <div><b>Confirmed gross funding</b><strong>{money(row.funded_amount)}</strong></div>
+          <div><b>Platform commission ({row.platform_commission_rate}%)</b><strong>{money(row.platform_fee_amount)}</strong></div>
+          <div><b>Net delivery budget</b><strong>{money(row.net_delivery_budget)}</strong><small>Creator payouts cannot exceed this amount</small></div>
           <div><b>Committed creator spend</b><strong>{money(row.committed_spend)}</strong><small>Pending, held and released ledger entries</small></div>
-          <div><b>Remaining funded budget</b><strong>{money(row.remaining_funded_budget)}</strong></div>
+          <div><b>Remaining net delivery budget</b><strong>{money(row.remaining_funded_budget)}</strong></div>
         </div>
         <div className="infoBox">
           <b>Next payable result</b>
@@ -115,13 +117,13 @@ export default function AdminCampaignLifecycle() {
               ? "The payment method is not recognized by the lifecycle guard."
               : money(row.required_next_result)}
           </p>
-          {row.can_fund_next_result === true && <small>The remaining funded budget can cover at least one more payable result.</small>}
-          {row.can_fund_next_result === false && <small>The remaining funded budget cannot cover another payable result at the configured rate.</small>}
+          {row.can_fund_next_result === true && <small>The remaining net delivery budget can cover at least one more payable result.</small>}
+          {row.can_fund_next_result === false && <small>The remaining net delivery budget cannot cover another payable result at the configured rate.</small>}
         </div>
         {row.needs_reconciliation && (
           <div className="successBox" role="alert">
             <b>Budget reconciliation required.</b>
-            <p>This campaign is still active although its remaining funded budget cannot cover another payable result. The action below rechecks the locked ledger before changing campaign state.</p>
+            <p>This campaign is still active although its remaining net delivery budget cannot cover another payable result. The action below rechecks the locked ledger before changing campaign state.</p>
             <button
               type="button"
               className="primary"
@@ -159,7 +161,7 @@ export default function AdminCampaignLifecycle() {
       <div className="formCard wide">
         <span className="eyebrow">ADMIN · DELIVERY & BUDGET CONTROL</span>
         <h1>Campaign <em>lifecycle monitor.</em></h1>
-        <p>Inspect campaign status, committed creator spend, remaining funded budget and persisted completion reasons. Budget reconciliation is an explicit admin action; it does not approve payments or release creator earnings.</p>
+        <p>Inspect gross funding, commission, net delivery budget, committed creator spend and persisted completion reasons. Budget reconciliation uses the net delivery cap and is an explicit admin action; it does not approve payments or release creator earnings.</p>
 
         {summary && (
           <div className="statsGrid">

@@ -8,6 +8,7 @@ import {
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const migration = await read("../supabase/migrations/20261122063500_adbridge_admin_campaign_lifecycle_overview.sql");
+const netBudgetMigration = await read("../supabase/migrations/20261129080500_campaign_lifecycle_monitor_net_delivery_budget.sql");
 const sqlTest = await read("../supabase/tests/admin_campaign_lifecycle_overview.sql");
 const page = await read("../app/admin/campaign-lifecycle/page.tsx");
 const adminHome = await read("../app/admin/page.tsx");
@@ -32,6 +33,9 @@ function payload(overrides = {}) {
       payment_rate: 5,
       max_budget: 1000,
       funded_amount: 1000,
+      platform_commission_rate: 0,
+      platform_fee_amount: 0,
+      net_delivery_budget: 1000,
       committed_spend: 100,
       remaining_funded_budget: 900,
       desired_results: 100,
@@ -102,6 +106,8 @@ test("budget calculations match the campaign completion ledger contract", () => 
 test("lifecycle response does not expose advertiser or creator identifiers", () => {
   assert.doesNotMatch(migration, /advertiser_id|creator_id/i);
   assert.match(migration, /'remaining_funded_budget'/);
+  assert.match(netBudgetMigration, /net_delivery_budget/);
+  assert.match(netBudgetMigration, /platform_fee_amount/);
   assert.match(migration, /'completion_reason'/);
 });
 

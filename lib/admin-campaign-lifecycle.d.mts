@@ -29,6 +29,9 @@ export interface AdminCampaignLifecycleCampaign {
   payment_rate: number | null;
   max_budget: number;
   funded_amount: number;
+  platform_commission_rate: number;
+  platform_fee_amount: number;
+  net_delivery_budget: number;
   committed_spend: number;
   remaining_funded_budget: number;
   desired_results: number | null;

@@ -31,6 +31,8 @@ const paymentNames: Record<string, string> = {
   brand_mention: "Brand mention", partnership: "Partnership", job: "Creator post / job"
 };
 
+type FundingQuote = { gross_amount: number; platform_commission_rate: number; platform_fee_amount: number; net_delivery_budget: number };
+
 export default function Fund() {
   const p = useSearchParams();
   const verifyMode = p.get("verify") === "1";
@@ -45,6 +47,9 @@ export default function Fund() {
   const [verified, setVerified] = useState(false);
   const [verifying, setVerifying] = useState(true);
   const [verificationAmount, setVerificationAmount] = useState<number | null>(null);
+  const [verificationCommission, setVerificationCommission] = useState<number | null>(null);
+  const [verificationNetDelivery, setVerificationNetDelivery] = useState<number | null>(null);
+  const [fundingQuote, setFundingQuote] = useState<FundingQuote | null>(null);
 
   const goal = p.get("goal") || "video";
   const platforms = p.get("platforms") || "tiktok";
@@ -96,6 +101,8 @@ export default function Fund() {
         return;
       }
       setVerificationAmount(typeof data.amount === "number" ? data.amount : null);
+      setVerificationCommission(typeof data.platform_fee_amount === "number" ? data.platform_fee_amount : null);
+      setVerificationNetDelivery(typeof data.net_delivery_budget === "number" ? data.net_delivery_budget : null);
       setVerified(true);
       setVerifying(false);
     }
@@ -164,9 +171,38 @@ export default function Fund() {
     if (!supabase || !campaignId) return;
     setPaying(true);
     setError("");
+    if (!fundingQuote) {
+      const { data, error: invokeError } = await supabase.functions.invoke("start-campaign-payment", {
+        body: { campaign_id: campaignId, preview: true }
+      });
+      if (invokeError || data?.error) {
+        setError(data?.error || invokeError?.message || "Funding terms could not be calculated.");
+        setPaying(false);
+        return;
+      }
+      setFundingQuote({
+        gross_amount: Number(data.gross_amount),
+        platform_commission_rate: Number(data.platform_commission_rate),
+        platform_fee_amount: Number(data.platform_fee_amount),
+        net_delivery_budget: Number(data.net_delivery_budget)
+      });
+      setPaying(false);
+      return;
+    }
     const { data, error: invokeError } = await supabase.functions.invoke("start-campaign-payment", {
-      body: { campaign_id: campaignId }
+      body: { campaign_id: campaignId, expected_quote: fundingQuote }
     });
+    if (data?.terms_changed) {
+      setFundingQuote({
+        gross_amount: Number(data.gross_amount),
+        platform_commission_rate: Number(data.platform_commission_rate),
+        platform_fee_amount: Number(data.platform_fee_amount),
+        net_delivery_budget: Number(data.net_delivery_budget)
+      });
+      setError("Funding terms changed. Review the updated commission and delivery budget before continuing.");
+      setPaying(false);
+      return;
+    }
     if (invokeError || data?.error) {
       setError(data?.error || invokeError?.message || "Payment could not be started.");
       setPaying(false);
@@ -217,11 +253,12 @@ export default function Fund() {
           <span>Target results: {numericResults.toLocaleString("en-NG")}</span>
           {destination && <span>Destination: {destination}</span>}
         </div>
+        {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross Paystack payment: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
         <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge independently verifies a successful Paystack transaction and the exact campaign payment record.</p></div>
         {error && <div className="successBox" role="alert">{error}</div>}
         {!saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
           <div className="successBox"><b>Draft saved.</b><br />Your campaign has been created but is not funded or live yet.</div>
-          <button className="primary fullButton" disabled={paying} onClick={pay}>{paying ? "Opening secure Paystack checkout…" : "Pay securely with Paystack →"}</button>
+          <button className="primary fullButton" disabled={paying} onClick={pay}>{paying ? "Calculating funding terms…" : fundingQuote ? "Confirm and pay ₦" + fundingQuote.gross_amount.toLocaleString("en-NG") + " with Paystack →" : "Review funding breakdown →"}</button>
           <Link className="secondary fullButton" href="/advertiser">Keep as draft</Link>
         </>}
       </div>

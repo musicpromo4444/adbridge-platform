@@ -38,7 +38,7 @@ test("creator submission UI uses only the authenticated RPC for writes", async (
 
   assert.match(page, /rpc\([\s\S]*"submit_creator_campaign_work"/);
   assert.match(page, /p_job_id: job/);
-  assert.match(page, /p_posted_url: posted\.trim\(\)/);
+  assert.match(page, /p_posted_url:\s*normalizedPostUrl/);
   assert.match(page, /normalizeSocialPostUrl/);
   assert.match(page, /p_posted_url: normalizedPostUrl/);
   assert.match(page, /tracking_slug/);
