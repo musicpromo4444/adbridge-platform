@@ -90,6 +90,23 @@ export default function Work() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Live refresh accepted jobs and submissions as their statuses change.
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase.channel(`creator-work-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "creator_campaigns", filter: `creator_id=eq.${user.id}` }, () => { void load(); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "submissions", filter: `creator_id=eq.${user.id}` }, () => { void load(); })
+        .subscribe();
+    }
+    void connect();
+    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [load]);
+
   async function refreshMetrics(submissionId: string) {
     if (!supabase) return;
     setRefreshingId(submissionId); setError(""); setNotice("");
