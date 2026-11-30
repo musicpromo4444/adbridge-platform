@@ -23,7 +23,20 @@ export default function Campaigns(){
    supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true)
   ]);
   if(!mounted)return;if(queryError){setError("We couldn't load campaigns right now.")}else{setCampaigns(data??[]);setAccepted(acceptedResult?.data??[]);setFormats(formatResult?.data??[]);setTargets(targetResult?.data??[])}setLoading(false)}
- load();return()=>{mounted=false}},[]);
+ load();
+  let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null=null;
+  void (async()=>{
+   if(!supabase)return;
+   const{data:{user}}=await supabase.auth.getUser();
+   if(!mounted||!user)return;
+   channel=supabase.channel(`creator-marketplace-${user.id}`)
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaigns"},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_formats"},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_platforms"},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"creator_campaigns",filter:`creator_id=eq.${user.id}`},()=>{void load()})
+    .subscribe();
+  })();
+  return()=>{mounted=false;if(channel&&supabase)void supabase.removeChannel(channel)}},[]);
  const acceptedMap=useMemo(()=>new Map(accepted.map(j=>[j.campaign_id,j.status])),[accepted]);
  const formatMap=useMemo(()=>{const m=new Map<string,Format[]>();formats.forEach(f=>m.set(f.campaign_id,[...(m.get(f.campaign_id)||[]),f]));return m},[formats]);
  const targetMap=useMemo(()=>{const m=new Map<string,string[]>();targets.forEach(t=>m.set(t.campaign_id,[...(m.get(t.campaign_id)||[]),t.platform]));return m},[targets]);
