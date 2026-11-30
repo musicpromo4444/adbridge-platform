@@ -97,6 +97,7 @@ export default function Campaigns() {
       if (!user || disposed) return;
       channel = supabase.channel(`advertiser-campaigns-${user.id}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })
         .subscribe();
     }
     void connect();
