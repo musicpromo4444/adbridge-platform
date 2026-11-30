@@ -51,7 +51,23 @@ export default function AdvertiserBudget() {
       setRefreshing(false);
   }, []);
 
-  useEffect(() => { void load(true); }, [load]);\n\n  useEffect(() => {\n    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;\n    let disposed = false;\n    async function connect() {\n      if (!supabase) return;\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user || disposed) return;\n      channel = supabase.channel(`advertiser-budget-${user.id}`)\n        .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })\n        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })\n        .subscribe();\n    }\n    void connect();\n    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };\n  }, [load]);
+  useEffect(() => { void load(true); }, [load]);
+
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase.channel(`advertiser-budget-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })
+        .subscribe();
+    }
+    void connect();
+    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [load]);
 
   const totals = useMemo(() => rows.reduce((a, r) => ({
     confirmed: a.confirmed + r.confirmed,
