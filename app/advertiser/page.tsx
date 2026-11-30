@@ -166,7 +166,7 @@ export default function Advertiser() {
 
       <AdPlacement placementKey="main_feed" />
 
-      {error && <div className="successBox" role="alert">{error}</div>}
+      {error && <div className="errorBox" role="alert">{error}</div>}
 
       <section className="statsGrid" aria-label="Campaign overview">
         <div><b>CAMPAIGNS</b><strong>{loading ? "—" : stats.total}</strong><small>All your campaigns</small></div>
