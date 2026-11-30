@@ -189,7 +189,7 @@ export default function Campaigns() {
     });
     if (rpcError) setError(rpcError.message || "We couldn't update this campaign. Please try again.");
     else {
-      setMessage("Campaign activated.");
+      setMessage(status === "active" ? "Campaign activated or resumed successfully." : `Campaign status updated to ${status.replaceAll("_", " ")}.`);
       await load();
     }
     setBusy("");
