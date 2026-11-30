@@ -51,7 +51,7 @@ export default function AdvertiserBudget() {
       setRefreshing(false);
   }, []);
 
-  useEffect(() => { void load(true); }, [load]);
+  useEffect(() => { void load(true); }, [load]);\n\n  useEffect(() => {\n    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;\n    let disposed = false;\n    async function connect() {\n      if (!supabase) return;\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user || disposed) return;\n      channel = supabase.channel(`advertiser-budget-${user.id}`)\n        .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })\n        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })\n        .subscribe();\n    }\n    void connect();\n    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };\n  }, [load]);
 
   const totals = useMemo(() => rows.reduce((a, r) => ({
     confirmed: a.confirmed + r.confirmed,
@@ -69,7 +69,7 @@ export default function AdvertiserBudget() {
         <h1>Know where every <em>naira goes.</em></h1>
         <p>Only provider-confirmed campaign funding is treated as available money. Creator and publisher payments already committed to delivery are deducted from the remaining funded balance.</p>
         <div className="choiceRow"><button type="button" className="secondary" onClick={() => void load()} disabled={loading || refreshing}>{refreshing ? "Refreshing…" : "Refresh budget"}</button></div>
-        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry budget</button></div>}
+        {error && <div className="errorBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry budget</button></div>}
         {!error && <section className="statsGrid" aria-label="Budget totals">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : money(totals.confirmed)}</strong><small>Confirmed ledger entries only</small></div>
           <div><b>COMMITTED PAYOUTS</b><strong>{loading ? "—" : money(totals.committed)}</strong><small>Pending, held or released creator payments</small></div>
