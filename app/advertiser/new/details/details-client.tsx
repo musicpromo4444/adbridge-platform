@@ -128,7 +128,7 @@ export default function Details() {
         <input className="textInput" value={destination} onChange={e => setDestination(e.target.value)} placeholder="https://example.com" />
         <p className="fieldHint">Required if you choose CPC, link traffic, CPI or CPA. Optional for creator-post and placement campaigns.</p>
 
-        {error && <div className="successBox" role="alert">{error}</div>}
+        {error && <div className="errorBox" role="alert">{error}</div>}
         <button type="button" className="primary" disabled={uploading || !selectedPlatforms.length || !selectedFormats.length} onClick={continueToPayment}>
           {uploading ? "Uploading campaign files…" : "Continue →"}
         </button>
