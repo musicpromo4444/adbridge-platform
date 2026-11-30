@@ -22,13 +22,13 @@ export default function Details() {
   const p = useSearchParams();
   const router = useRouter();
   const goal = p.get("goal") || "video";
-  const [name, setName] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [assets, setAssets] = useState<string[]>([]);
-  const [destination, setDestination] = useState("");
-  const [selectedFormats, setSelectedFormats] = useState<string[]>(["web_banner"]);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(["tiktok"]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [name, setName] = useState(p.get("name") || "");
+  const [instructions, setInstructions] = useState(p.get("instructions") || "");
+  const [assets, setAssets] = useState<string[]>(p.get("assets")?.split(",").filter(Boolean) || []);
+  const [destination, setDestination] = useState(p.get("destination") || "");
+  const [selectedFormats, setSelectedFormats] = useState<string[]>(p.get("formats")?.split(",").filter(Boolean) || ["web_banner"]);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(p.get("platforms")?.split(",").filter(Boolean) || ["tiktok"]);
+  const [files, setFiles] = useState<File[]>([]);\n  const [existingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -79,7 +79,7 @@ export default function Details() {
       assets: assets.join(","),
       destination: destination.trim(),
       formats: selectedFormats.join(","),
-      assetPaths: uploadedPaths.join(",")
+      assetPaths: [...existingAssetPaths, ...uploadedPaths].join(",")
     });
     setUploading(false);
     router.push("/advertiser/new/payment?" + params.toString());
@@ -108,7 +108,7 @@ export default function Details() {
         <label>Upload campaign media and brand files</label>
         <p className="fieldHint">Upload up to 5 files: JPG, PNG, WebP, MP4 or PDF. Maximum 100 MB each. These files are shared with campaign partners by public asset links. Do not upload confidential or personal documents.</p>
         <input className="textInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" multiple onChange={e => chooseFiles(e.target.files)} />
-        {files.length > 0 && <div className="infoBox"><b>{files.length} file(s) selected</b>{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
+        {(files.length > 0 || existingAssetPaths.length > 0) && <div className="infoBox"><b>{existingAssetPaths.length + files.length} campaign file(s)</b>{existingAssetPaths.length > 0 && <small>{existingAssetPaths.length} previously uploaded file(s) will be retained</small>}{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
 
         <label>Target platforms</label>
         <p className="fieldHint">Choose one, several, or <b>All platforms</b>.</p>
