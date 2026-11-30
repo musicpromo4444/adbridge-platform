@@ -48,6 +48,21 @@ export default function Details() {
     setError("");
   }
 
+  async function removeExistingFiles() {
+    if (!supabase) { setError("Storage connection is not available."); return; }
+    if (!existingAssetPaths.length) return;
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) { window.location.href = "/login"; return; }
+    if (existingAssetPaths.some(path => !path.startsWith(user.id + "/") || path.includes("..") || path.startsWith("/"))) {
+      setError("Uploaded files could not be validated for your account.");
+      return;
+    }
+    const { error: removeError } = await supabase.storage.from("campaign-assets").remove(existingAssetPaths);
+    if (removeError) { setError(removeError.message || "Previously uploaded campaign files could not be removed."); return; }
+    setExistingAssetPaths([]);
+    setError("");
+  }
+
   async function continueToPayment() {
     if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one delivery format."); return; }
     if (!name.trim() || !instructions.trim()) { setError("Add a campaign name and clear partner instructions."); return; }
@@ -108,7 +123,7 @@ export default function Details() {
         <label>Upload campaign media and brand files</label>
         <p className="fieldHint">Upload up to 5 files: JPG, PNG, WebP, MP4 or PDF. Maximum 100 MB each. These files are shared with campaign partners by public asset links. Do not upload confidential or personal documents.</p>
         <input className="textInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" multiple onChange={e => chooseFiles(e.target.files)} />
-        {(files.length > 0 || existingAssetPaths.length > 0) && <div className="infoBox"><b>{existingAssetPaths.length + files.length} campaign file(s)</b>{existingAssetPaths.length > 0 && <><small>{existingAssetPaths.length} previously uploaded file(s) will be retained</small><button type="button" className="secondary" onClick={()=>setExistingAssetPaths([])}>Remove previously uploaded files</button></>}{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
+        {(files.length > 0 || existingAssetPaths.length > 0) && <div className="infoBox"><b>{existingAssetPaths.length + files.length} campaign file(s)</b>{existingAssetPaths.length > 0 && <><small>{existingAssetPaths.length} previously uploaded file(s) will be retained</small><button type="button" className="secondary" onClick={()=>void removeExistingFiles()} disabled={uploading}>Remove previously uploaded files</button></>}{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
 
         <label>Target platforms</label>
         <p className="fieldHint">Choose one, several, or <b>All platforms</b>.</p>
