@@ -125,6 +125,7 @@ export default function Advertiser() {
       channel = supabase.channel(`advertiser-dashboard-${user.id}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })
         .on("postgres_changes", { event: "*", schema: "public", table: "submissions" }, () => { void load(false); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })
         .subscribe();
     }
     void connect();
