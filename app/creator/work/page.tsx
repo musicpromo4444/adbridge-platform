@@ -129,7 +129,7 @@ export default function Work() {
 
         {loading && <div className="successBox">Loading your work…</div>}
         {notice && <div className="successBox" role="status">{notice}</div>}
-        {!loading && error && <div className="successBox" role="alert">{error}</div>}
+        {!loading && error && <div className="errorBox" role="alert">{error}</div>}
         {!loading && !error && !jobs.length && (
           <div className="successBox">You have no accepted campaigns yet. <Link href="/creator/campaigns">Find a campaign →</Link></div>
         )}
