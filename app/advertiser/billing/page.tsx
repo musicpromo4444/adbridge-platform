@@ -57,6 +57,22 @@ export default function AdvertiserBilling() {
 
   useEffect(() => { void load(true); }, [load]);
 
+  // Keep billing ledger and totals synchronized with incoming campaign payments/refunds.
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase.channel(`advertiser-billing-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaign_payments" }, () => { void load(false); })
+        .subscribe();
+    }
+    void connect();
+    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [load]);
+
   const totals = useMemo(() => ({
     confirmed: rows.filter(r => r.type === "funding" && ["held", "released"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
     refunded: rows.filter(r => r.type === "refund" && ["held", "released"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
@@ -80,7 +96,7 @@ export default function AdvertiserBilling() {
           <div><b>PAYOUTS HELD FOR REVIEW</b><strong>{loading ? "—" : naira(totals.held)}</strong></div>
           <div><b>REFUNDS RECORDED</b><strong>{loading ? "—" : naira(totals.refunded)}</strong></div>
         </div>}
-        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry billing</button></div>}
+        {error && <div className="errorBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry billing</button></div>}
         {loading && <div className="successBox">Loading billing history…</div>}
         {!loading && !error && rows.length === 0 && (
           <div className="notificationEmpty"><h2>No billing records yet</h2><p>When you fund a campaign, the payment record will appear here.</p><Link href="/advertiser/new">Create a campaign →</Link></div>
