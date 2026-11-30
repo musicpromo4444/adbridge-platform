@@ -24,7 +24,7 @@ export default function Earnings(){
   setPayments((p.data??[]) as Payment[]);setWithdrawals((w.data??[]) as Withdrawal[]);
   if(!s.error)setSummary(s.data as Summary);setLoading(false);setRefreshing(false);
  },[]);
- useEffect(()=>{void load(true)},[load]);
+ useEffect(()=>{void load(true)},[load]);\n useEffect(()=>{\n  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|null=null;let disposed=false;\n  void(async()=>{if(!supabase)return;const{data:{user}}=await supabase.auth.getUser();if(!user||disposed)return;\n   channel=supabase.channel(`creator-earnings-${user.id}`)\n    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_payments",filter:`creator_id=eq.${user.id}`},()=>{void load(false)})\n    .on("postgres_changes",{event:"*",schema:"public",table:"creator_withdrawals",filter:`creator_id=eq.${user.id}`},()=>{void load(false)})\n    .on("postgres_changes",{event:"*",schema:"public",table:"creator_withdrawal_notifications",filter:`user_id=eq.${user.id}`},()=>{void load(false)})\n  })();return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};\n },[load]);
  async function markNoticeRead(id:string){
   if(!supabase)return;
   const{error}=await supabase.rpc("mark_creator_withdrawal_notification_read",{p_notification_id:id});
