@@ -46,8 +46,8 @@ export default function Results(){
     .on("postgres_changes",{event:"*",schema:"public",table:"submissions",filter:`campaign_id=eq.${campaignId}`},()=>{void loadFor(campaignId)})
     .on("postgres_changes",{event:"*",schema:"public",table:"tracking_events",filter:`campaign_id=eq.${campaignId}`},()=>{void loadFor(campaignId)})
     .on("postgres_changes",{event:"*",schema:"public",table:"conversions",filter:`campaign_id=eq.${campaignId}`},()=>{void loadFor(campaignId)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"fraud_flags",filter:`campaign_id=eq.${campaignId}`},()=>{void loadFor(campaignId)})
-    .on("postgres_changes",{event:"*",schema:"public",table:"ad_placement_events",filter:`campaign_id=eq.${campaignId}`},()=>{void loadFor(campaignId)})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaigns",filter:`advertiser_id=eq.${user.id}`},()=>{void loadFor(campaignId)})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_payments"},()=>{void loadFor(campaignId)})
     .on("postgres_changes",{event:"*",schema:"public",table:"submission_metrics"},()=>{void loadFor(campaignId)})
     .on("postgres_changes",{event:"*",schema:"public",table:"metric_verifications"},()=>{void loadFor(campaignId)})
     .subscribe();
