@@ -36,7 +36,19 @@ export default function CreatorPublishing(){
   setCampaigns(c.data??[]);setTargets(t.data??[]);setAllFormats(f.data??[]);setProperties((p.data??[]) as Property[]);setApplications((a.data??[]) as Application[]);
   if(c.data?.[0]&&!campaignId)setCampaignId(c.data[0].id);setLoading(false);
  }
- useEffect(()=>{void load()},[]);\n useEffect(()=>{\n  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|null=null;let disposed=false;\n  void(async()=>{if(!supabase)return;const{data:{user}}=await supabase.auth.getUser();if(!user||disposed)return;\n   channel=supabase.channel(`creator-publishing-${user.id}`)\n    .on("postgres_changes",{event:"*",schema:"public",table:"publisher_properties",filter:`publisher_id=eq.${user.id}`},()=>{void load()})\n    .on("postgres_changes",{event:"*",schema:"public",table:"publisher_campaigns",filter:`publisher_id=eq.${user.id}`},()=>{void load()})\n    .on("postgres_changes",{event:"*",schema:"public",table:"campaigns"},()=>{void load()})\n    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_formats"},()=>{void load()})\n    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_platforms"},()=>{void load()})\n    .subscribe();\n  })();return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};\n },[]);
+ useEffect(()=>{void load()},[]);
+ useEffect(()=>{
+  let channel:ReturnType<NonNullable<typeof supabase>["channel"]>|null=null;let disposed=false;
+  void(async()=>{if(!supabase)return;const{data:{user}}=await supabase.auth.getUser();if(!user||disposed)return;
+   channel=supabase.channel(`creator-publishing-${user.id}`)
+    .on("postgres_changes",{event:"*",schema:"public",table:"publisher_properties",filter:`publisher_id=eq.${user.id}`},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"publisher_campaigns",filter:`publisher_id=eq.${user.id}`},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaigns"},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_formats"},()=>{void load()})
+    .on("postgres_changes",{event:"*",schema:"public",table:"campaign_platforms"},()=>{void load()})
+    .subscribe();
+  })();return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};
+ },[]);
  const campaign=campaigns.find(c=>c.id===campaignId);
  const verifiedProperties=properties.filter(p=>p.verified);
  const selectedProperty=verifiedProperties.find(p=>p.id===selectedPropertyId)||null;
