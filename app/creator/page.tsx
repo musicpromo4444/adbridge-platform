@@ -68,6 +68,25 @@ export default function CreatorDashboard() {
     setLoading(false);setRefreshing(false);
   },[]);
   useEffect(()=>{void load(true)},[load]);
+
+  // Live refresh when creator jobs, publisher inventory, applications or payouts change.
+  useEffect(()=>{
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed=false;
+    async function connect(){
+      if(!supabase)return;
+      const{data:{user}}=await supabase.auth.getUser();
+      if(!user||disposed)return;
+      channel=supabase.channel(`creator-dashboard-${user.id}`)
+        .on("postgres_changes",{event:"*",schema:"public",table:"creator_campaigns",filter:`creator_id=eq.${user.id}`},()=>{void load(false)})
+        .on("postgres_changes",{event:"*",schema:"public",table:"publisher_properties",filter:`publisher_id=eq.${user.id}`},()=>{void load(false)})
+        .on("postgres_changes",{event:"*",schema:"public",table:"publisher_campaigns",filter:`publisher_id=eq.${user.id}`},()=>{void load(false)})
+        .on("postgres_changes",{event:"*",schema:"public",table:"campaign_payments",filter:`creator_id=eq.${user.id}`},()=>{void load(false)})
+        .subscribe();
+    }
+    void connect();
+    return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};
+  },[load]);
   const counts=useMemo(()=>({
     active:jobs.filter(j=>["accepted","in_progress"].includes(j.status)).length,
     submitted:jobs.filter(j=>j.status==="submitted").length,
