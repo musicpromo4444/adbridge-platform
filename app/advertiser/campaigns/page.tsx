@@ -226,7 +226,7 @@ export default function Campaigns() {
         </div>
 
         {loading && <div className="successBox">Loading campaigns…</div>}
-        {!loading && error && <div className="successBox" role="alert">{error}</div>}
+        {!loading && error && <div className="errorBox" role="alert">{error}</div>}
         {!loading && !error && message && <div className="successBox" role="status">✓ {message}</div>}
 
         {!loading && !error && filtered.length > 0 && (
