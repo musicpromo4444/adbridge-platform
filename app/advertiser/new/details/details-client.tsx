@@ -28,7 +28,7 @@ export default function Details() {
   const [destination, setDestination] = useState(p.get("destination") || "");
   const [selectedFormats, setSelectedFormats] = useState<string[]>(p.get("formats")?.split(",").filter(Boolean) || ["web_banner"]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(p.get("platforms")?.split(",").filter(Boolean) || ["tiktok"]);
-  const [files, setFiles] = useState<File[]>([]);\n  const [existingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
+  const [files, setFiles] = useState<File[]>([]);\n  const [existingAssetPaths, setExistingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,7 +41,7 @@ export default function Details() {
   function chooseFiles(fileList: FileList | null) {
     if (!fileList) return;
     const picked = Array.from(fileList);
-    if (existingAssetPaths.length + picked.length > 5) { setFiles([]); setError("A campaign can have up to 5 files total. Remove some previously uploaded files by starting a new draft, or continue without adding more."); return; }
+    if (existingAssetPaths.length + picked.length > 5) { setFiles([]); setError("A campaign can have up to 5 files total. Remove previously uploaded files or continue without adding more."); return; }
     const invalid = picked.find(file => !allowedTypes.includes(file.type) || file.size > maxFileBytes);
     if (invalid) { setFiles([]); setError("Files must be JPG, PNG, WebP, MP4 or PDF, and each file must be 100 MB or smaller."); return; }
     setFiles(picked);
@@ -108,7 +108,7 @@ export default function Details() {
         <label>Upload campaign media and brand files</label>
         <p className="fieldHint">Upload up to 5 files: JPG, PNG, WebP, MP4 or PDF. Maximum 100 MB each. These files are shared with campaign partners by public asset links. Do not upload confidential or personal documents.</p>
         <input className="textInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" multiple onChange={e => chooseFiles(e.target.files)} />
-        {(files.length > 0 || existingAssetPaths.length > 0) && <div className="infoBox"><b>{existingAssetPaths.length + files.length} campaign file(s)</b>{existingAssetPaths.length > 0 && <small>{existingAssetPaths.length} previously uploaded file(s) will be retained</small>}{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
+        {(files.length > 0 || existingAssetPaths.length > 0) && <div className="infoBox"><b>{existingAssetPaths.length + files.length} campaign file(s)</b>{existingAssetPaths.length > 0 && <><small>{existingAssetPaths.length} previously uploaded file(s) will be retained</small><button type="button" className="secondary" onClick={()=>setExistingAssetPaths([])}>Remove previously uploaded files</button></>}{files.map(file => <small key={file.name}>{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</small>)}</div>}
 
         <label>Target platforms</label>
         <p className="fieldHint">Choose one, several, or <b>All platforms</b>.</p>
