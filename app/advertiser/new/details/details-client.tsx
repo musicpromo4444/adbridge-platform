@@ -41,7 +41,7 @@ export default function Details() {
   function chooseFiles(fileList: FileList | null) {
     if (!fileList) return;
     const picked = Array.from(fileList);
-    if (picked.length > 5) { setFiles([]); setError("You can upload up to 5 campaign files."); return; }
+    if (existingAssetPaths.length + picked.length > 5) { setFiles([]); setError("A campaign can have up to 5 files total. Remove some previously uploaded files by starting a new draft, or continue without adding more."); return; }
     const invalid = picked.find(file => !allowedTypes.includes(file.type) || file.size > maxFileBytes);
     if (invalid) { setFiles([]); setError("Files must be JPG, PNG, WebP, MP4 or PDF, and each file must be 100 MB or smaller."); return; }
     setFiles(picked);
