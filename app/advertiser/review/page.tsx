@@ -138,7 +138,7 @@ export default function Review() {
           {counts.other > 0 && <div><b>OTHER STATUSES</b><strong>{loading ? "—" : counts.other}</strong><small>Additional workflow states</small></div>}
         </div>}
 
-        {error && <div className="successBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load(campaignId)}>Retry review</button></div>}
+        {error && <div className="errorBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load(campaignId)}>Retry review</button></div>}
         {loading && <div className="successBox">Loading campaign review summaries…</div>}
         {!loading && !error && summaries.length > 0 && (
           <>
