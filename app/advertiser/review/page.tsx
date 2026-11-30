@@ -83,6 +83,21 @@ export default function Review() {
     void load(undefined, true);
   }, [load]);
 
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase.channel(`advertiser-review-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "submissions" }, () => { void load(campaignId); })
+        .subscribe();
+    }
+    void connect();
+    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [load, campaignId]);
+
   const counts = useMemo(() => ({
     total: rows.length,
     waiting: rows.filter(r => r.status === "waiting").length,
