@@ -114,6 +114,23 @@ export default function Advertiser() {
     void load(true);
   }, [load]);
 
+  // Live refresh on advertiser-owned campaigns and submission status changes.
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase.channel(`advertiser-dashboard-${user.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "campaigns", filter: `advertiser_id=eq.${user.id}` }, () => { void load(false); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "submissions" }, () => { void load(false); })
+        .subscribe();
+    }
+    void connect();
+    return () => { disposed = true; if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [load]);
+
   const stats = useMemo(() => ({
     total: campaigns.length,
     active: campaigns.filter(c => c.status === "active").length,
