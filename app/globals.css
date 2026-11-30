@@ -206,3 +206,6 @@
 .formPage .opps article strong,.dashboard .opps article strong{color:#172238}
 .formPage .fullButton,.dashboard .fullButton{width:100%}
 @media(max-width:800px){.dashboard,.formPage{padding-left:5%;padding-right:5%}}
+
+/* Dashboard data errors should not look like success notices. */
+.dashboard .errorBox,.formPage .errorBox{margin-top:20px;padding:18px;border:1px solid #f0caca;background:#fff1f1;color:#8b2525;border-radius:14px;}
