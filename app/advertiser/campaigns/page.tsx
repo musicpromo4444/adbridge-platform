@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { completionReasonLabel } from "@/lib/campaign-lifecycle";
+import { countryNameForCode } from "@/lib/countries";
 
 type Campaign = {
   id: string;
   name: string;
   goal: string;
+  target_country: string | null;
   platform: string | null;
   status: string;
   max_budget: number | null;
@@ -78,7 +80,7 @@ export default function Campaigns() {
       }
       const { data, error: queryError } = await supabase
         .from("campaigns")
-        .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
+         .select("id,name,goal,target_country,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false });
       if (queryError) {
@@ -126,7 +128,7 @@ export default function Campaigns() {
 
   const filtered = useMemo(() => campaigns.filter(c =>
     (tab === "all" || c.status === tab) &&
-    [c.name, c.goal, c.platform || "", c.payment_method || "", c.status]
+    [c.name, c.goal, c.target_country || "", c.platform || "", c.payment_method || "", c.status]
       .join(" ").toLowerCase().includes(search.toLowerCase().trim())
   ), [campaigns, tab, search]);
 
@@ -288,7 +290,7 @@ export default function Campaigns() {
                   </div>
                   <h3>{c.name}</h3>
                   {c.status === "completed" && <div className="infoBox"><b>Campaign delivery completed</b><p>{completionReasonLabel(c.completion_reason)}</p>{c.completed_at && <small>{new Date(c.completed_at).toLocaleString()}</small>}</div>}
-                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"}</p>
+                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"} · Target country: {countryNameForCode(c.target_country)} · {Number(c.desired_results || 0).toLocaleString("en-NG")} target results</p>
                   <p>{pretty(c.payment_method)} · {money(c.payment_rate)} per result</p>
                   <div className="statsGrid">
                     <div><b>GROSS BUDGET</b><strong>{money(c.max_budget)}</strong></div>
