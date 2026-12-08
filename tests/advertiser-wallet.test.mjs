@@ -17,8 +17,9 @@ test("completed campaigns credit unused net delivery budget to advertiser wallet
 
 test("campaign budget exhaustion uses the net delivery budget after commission", () => {
   const migration = read("../supabase/migrations/20261208000800_adbridge_reconcile_net_delivery_budget.sql");
-  assert.match(migration, /v_campaign\.net_delivery_budget/);
-  assert.doesNotMatch(migration, /v_campaign\.max_budget/);
+  const replacement = migration.split("v_new text := $new$")[1]?.split("$new$")[0] || "";
+  assert.match(replacement, /v_campaign\.net_delivery_budget/);
+  assert.doesNotMatch(replacement, /v_campaign\.max_budget/);
 });
 
 test("advertiser dashboard and wallet page display the ledger balance", () => {
