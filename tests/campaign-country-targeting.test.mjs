@@ -39,6 +39,14 @@ test("country-targeted placement settlement and cancellation use verified matchi
   assert.match(stopQuote, /upper\(coalesce\(e\.country/);
 });
 
+test("country-targeted campaigns complete at the verified audience target", () => {
+  const migration = read("../supabase/migrations/20261208000900_adbridge_complete_campaign_on_target.sql");
+  assert.match(migration, /c\.target_country is null/);
+  assert.match(migration, /upper\(coalesce\(e\.country/);
+  assert.match(migration, /v_delivered>=v_target/);
+  assert.match(migration, /completion_reason='target_reached'/);
+});
+
 test("pending refunds are reserved in advertiser budgets and shown separately", () => {
   const page = read("../app/advertiser/budget/page.tsx");
   const migration = read("../supabase/migrations/20261208000400_adbridge_reserve_pending_refunds_in_budget.sql");
