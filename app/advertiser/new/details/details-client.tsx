@@ -120,7 +120,7 @@ export default function Details() {
           <option value="">Choose a target country</option>
           {countryOptions.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}
         </select>
-        <p className="fieldHint">This is the audience country, not the creator's location. AdBridge chooses eligible creators and manages distribution to reach your target views. You cannot select individual creators or set a minimum follower count.</p>
+        <p className="fieldHint">This is the audience country, not the creator's location. AdBridge chooses eligible creators and manages distribution. Country-matched views can be verified on AdBridge website/app placements; social platforms may report only aggregate views without viewer-country breakdowns. You cannot select individual creators or set a minimum follower count.</p>
 
         <label>What should the partner do?</label>
         <textarea value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Describe what should be shown, said, posted, linked or achieved." />
