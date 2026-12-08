@@ -48,66 +48,69 @@ export default function Advertiser() {
     setError("");
     setBudgetReady(false);
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
-    }
-
-    const [campaignResult, profileResult, budgetResult] = await Promise.all([
-      supabase.from("campaigns")
-        .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
-        .eq("advertiser_id", user.id)
-        .order("created_at", { ascending: false }),
-      supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
-      supabase.rpc("get_my_campaign_budget_summary")
-    ]);
-
-    if (profileResult.error) {
-      setError("We could not verify your advertiser account. Please refresh and try again.");
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-    if (!profileResult.data || profileResult.data.role !== "advertiser") {
-      window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
-      return;
-    }
-
-    if (campaignResult.error) {
-      setError("We couldn't load your campaigns. Please refresh and try again.");
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    const owned = (campaignResult.data || []) as Campaign[];
-    let submissionRows: Submission[] = [];
-    if (owned.length) {
-      const result = await supabase.from("submissions")
-        .select("campaign_id,status")
-        .in("campaign_id", owned.map(c => c.id));
-      if (result.error) {
-        setError("Campaigns loaded, but submission summaries could not be loaded.");
-      } else {
-        submissionRows = (result.data || []) as Submission[];
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
       }
-    }
 
-    setCampaigns(owned);
-    setSubmissions(submissionRows);
-    if (!budgetResult.error) {
-      setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
-      setBudgetReady(true);
-    } else {
+      const [campaignResult, profileResult, budgetResult] = await Promise.all([
+        supabase.from("campaigns")
+          .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
+          .eq("advertiser_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
+        supabase.rpc("get_my_campaign_budget_summary")
+      ]);
+
+      if (profileResult.error) {
+        setError("We could not verify your advertiser account. Please refresh and try again.");
+        return;
+      }
+      if (!profileResult.data || profileResult.data.role !== "advertiser") {
+        window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
+        return;
+      }
+
+      if (campaignResult.error) {
+        setError("We couldn't load your campaigns. Please refresh and try again.");
+        return;
+      }
+
+      const owned = (campaignResult.data || []) as Campaign[];
+      let submissionRows: Submission[] = [];
+      if (owned.length) {
+        const result = await supabase.from("submissions")
+          .select("campaign_id,status")
+          .in("campaign_id", owned.map(c => c.id));
+        if (result.error) {
+          setError("Campaigns loaded, but submission summaries could not be loaded.");
+        } else {
+          submissionRows = (result.data || []) as Submission[];
+        }
+      }
+
+      setCampaigns(owned);
+      setSubmissions(submissionRows);
+      if (!budgetResult.error) {
+        setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
+        setBudgetReady(true);
+      } else {
+        setBudgetRows([]);
+        setBudgetReady(false);
+        setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+      }
+      setName(profileResult.data.display_name || user.email?.split("@")[0] || "Advertiser");
+      setUpdatedAt(new Date());
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh the dashboard.");
       setBudgetRows([]);
       setBudgetReady(false);
-      setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
-    setUpdatedAt(new Date());
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => {
