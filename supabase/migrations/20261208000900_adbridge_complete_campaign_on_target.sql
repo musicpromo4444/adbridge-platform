@@ -56,6 +56,33 @@ begin
           and upper(coalesce(e.country,''))=c.target_country;
       end if;
 
+    when 'views' then
+      if c.target_country is null then
+        select coalesce(sum(x.views),0) into v_delivered
+        from (
+          select coalesce(external_video_id,id::text) as video_key,max(current_metric) as views
+          from public.submissions
+          where campaign_id=p_campaign_id and metric_status='verified'
+          group by 1
+        ) x;
+        select v_delivered+count(*) into v_delivered
+        from public.ad_placement_events e
+        join public.adbridge_event_assessments a
+          on a.source_table='ad_placement_events' and a.source_row_id=e.id
+        where e.campaign_id=p_campaign_id
+          and e.event_type in ('impression','video_view')
+          and a.verified and a.risk_status='low';
+      else
+        select count(*) into v_delivered
+        from public.ad_placement_events e
+        join public.adbridge_event_assessments a
+          on a.source_table='ad_placement_events' and a.source_row_id=e.id
+        where e.campaign_id=p_campaign_id
+          and e.event_type in ('impression','video_view')
+          and a.verified and a.risk_status='low'
+          and upper(coalesce(e.country,''))=c.target_country;
+      end if;
+
     when 'cpc' then
       if c.target_country is null then
         select
@@ -116,6 +143,31 @@ begin
         and (c.target_country is null or upper(coalesce(e.country,''))=c.target_country);
 
     when 'cpa' then
+      if c.target_country is null then
+        select
+          (select count(*) from public.cpa_conversion_events ce
+           join public.adbridge_event_assessments a
+             on a.source_table='cpa_conversion_events' and a.source_row_id=ce.id
+           where ce.campaign_id=p_campaign_id and ce.status='approved'
+             and a.verified and a.risk_status='low')
+          +
+          (select count(*) from public.ad_placement_events e
+           join public.adbridge_event_assessments a
+             on a.source_table='ad_placement_events' and a.source_row_id=e.id
+           where e.campaign_id=p_campaign_id and e.event_type='conversion'
+             and a.verified and a.risk_status='low')
+        into v_delivered;
+      else
+        select count(*) into v_delivered
+        from public.ad_placement_events e
+        join public.adbridge_event_assessments a
+          on a.source_table='ad_placement_events' and a.source_row_id=e.id
+        where e.campaign_id=p_campaign_id and e.event_type='conversion'
+          and a.verified and a.risk_status='low'
+          and upper(coalesce(e.country,''))=c.target_country;
+      end if;
+
+    when 'actions' then
       if c.target_country is null then
         select
           (select count(*) from public.cpa_conversion_events ce
