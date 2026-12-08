@@ -179,13 +179,13 @@ export default function Review() {
         {!loading && !error && summaries.length === 0 && (
           <div className="notificationEmpty">
             <h2>No campaigns to review yet</h2>
-            <p>Create a campaign first. Once creators or publishers submit delivery proof, AdBridge will review it and show progress here.</p>
+            <p>Create a campaign first. Once creators submit delivery proof, AdBridge will review it and show progress here.</p>
             <Link href="/advertiser/new">Create a campaign →</Link>
           </div>
         )}
         <div className="quick">
           <h2>How review works</h2>
-          <p><b>1. Submission received:</b> A creator or publisher submits campaign proof through AdBridge.</p>
+          <p><b>1. Submission received:</b> A creator submits campaign proof through AdBridge.</p>
           <p><b>2. AdBridge checks it:</b> Our review process checks the submission and supporting delivery evidence.</p>
           <p><b>3. Campaign summary updates:</b> Approved, waiting, changes-requested and rejected totals update here. Personal creator details remain private.</p>
         </div>
