@@ -68,12 +68,24 @@ export default function Results(){
   return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};
  },[campaignId]);
  async function refresh(){
-  if(!supabase||!refreshSubmissions.length)return;setBusy(true);setMessage("");setError("");
+  if(!supabase||!refreshSubmissions.length)return;
+  setBusy(true);setMessage("");setError("");
   let requestedChecks=0,failed=0;
-  for(const s of refreshSubmissions){if(!s.posted_url)continue;const{error:e}=await supabase.functions.invoke("track-video-metrics",{body:{submission_id:s.id}});if(e)failed++;else requestedChecks++}
-  await loadFor(campaignId);setBusy(false);
-  setMessage(requestedChecks?"Requested fresh metric checks for "+requestedChecks+" published submission(s)."+(failed?" "+failed+" check(s) failed.":""):failed?"The metric refresh could not be requested.":"No published submissions were ready for refresh.");
+  try{
+   for(const submission of refreshSubmissions){
+    if(!submission.posted_url)continue;
+    try{
+     const{error:invokeError}=await supabase.functions.invoke("track-video-metrics",{body:{submission_id:submission.id}});
+     if(invokeError)failed++;else requestedChecks++;
+    }catch{failed++}
+   }
+   await loadFor(campaignId);
+   setMessage(requestedChecks?"Requested fresh metric checks for "+requestedChecks+" published submission(s)."+(failed?" "+failed+" check(s) failed.":""):failed?"The metric refresh could not be requested.":"No published submissions were ready for refresh.");
+  }catch{
+   setError("AdBridge could not be reached. Metric refresh could not be completed.");
+  }finally{setBusy(false)}
  }
+
  const selected=campaigns.find(c=>c.id===campaignId)||null;
  return <main className="formPage"><Link href="/advertiser" className="back">← Advertiser Dashboard</Link><div className="formCard wide">
  <span className="eyebrow">CAMPAIGN RESULTS · VERIFIED MEASUREMENT</span><h1>Measure your <em>campaign impact.</em></h1><p>Verified counts are separated from raw activity. Suspicious or unverified events do not appear as verified or payable delivery.</p>
