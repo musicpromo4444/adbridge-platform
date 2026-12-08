@@ -28,7 +28,8 @@ export default function Details() {
   const [destination, setDestination] = useState(p.get("destination") || "");
   const [selectedFormats, setSelectedFormats] = useState<string[]>(p.get("formats")?.split(",").filter(Boolean) || ["web_banner"]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(p.get("platforms")?.split(",").filter(Boolean) || ["tiktok"]);
-  const [files, setFiles] = useState<File[]>([]);\n  const [existingAssetPaths, setExistingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
+  const [files, setFiles] = useState<File[]>([]);
+  const [existingAssetPaths, setExistingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
