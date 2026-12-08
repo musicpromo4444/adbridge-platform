@@ -20,26 +20,45 @@ export default function AdvertiserBudget() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async (initial = false) => {
-      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); setRefreshing(false); return; }
-      if (initial) setLoading(true); else setRefreshing(true);
-      setError("");
+    if (!supabase) {
+      setError("AdBridge database is not connected.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (initial) setLoading(true);
+    else setRefreshing(true);
+    setError("");
+    try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) { window.location.href = "/login"; return; }
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
       const { data: campaigns, error: campaignError } = await supabase
         .from("campaigns")
         .select("id,name,target_country,status,max_budget,funded_amount,created_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false });
-      if (campaignError) { setError("Campaign budgets could not be loaded."); setLoading(false); setRefreshing(false); return; }
+      if (campaignError) {
+        setError("Campaign budgets could not be loaded.");
+        return;
+      }
       const list = (campaigns || []) as Campaign[];
-      if (!list.length) { setRows([]); setLoading(false); setRefreshing(false); return; }
+      if (!list.length) {
+        setRows([]);
+        return;
+      }
       const ids = list.map(c => c.id);
       const { data: payments, error: paymentError } = await supabase
         .from("campaign_payments")
         .select("id,campaign_id,amount,type,status,created_at,campaigns(name)")
         .in("campaign_id", ids)
         .in("type", ["funding", "refund", "creator_payment"]);
-      if (paymentError) { setError("The campaign payment ledger could not be loaded."); setLoading(false); setRefreshing(false); return; }
+      if (paymentError) {
+        setError("The campaign payment ledger could not be loaded.");
+        return;
+      }
       const ledger = (payments || []) as LedgerRow[];
       setRows(list.map(c => {
         const own = ledger.filter(p => p.campaign_id === c.id);
@@ -49,8 +68,12 @@ export default function AdvertiserBudget() {
         const committed = own.filter(p => p.type === "creator_payment" && committedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         return { campaign: c, confirmed, refundPending, refunded, committed, remaining: Math.max(0, confirmed - refunded - refundPending - committed) };
       }));
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh the budget.");
+    } finally {
       setLoading(false);
       setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => { void load(true); }, [load]);
