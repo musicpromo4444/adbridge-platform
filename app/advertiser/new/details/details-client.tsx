@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { countryOptions } from "@/lib/countries";
 
 const formats = [
   ["web","Web","Website / browser"],["web_app","Web App","Web application"],["android_app","Android App","Android application"],["ios_app","iOS App","iPhone / iPad application"],
@@ -22,6 +23,7 @@ export default function Details() {
   const p = useSearchParams();
   const router = useRouter();
   const goal = p.get("goal") || "video";
+  const [targetCountry, setTargetCountry] = useState(p.get("targetCountry") || "");
   const [name, setName] = useState(p.get("name") || "");
   const [instructions, setInstructions] = useState(p.get("instructions") || "");
   const [assets, setAssets] = useState<string[]>(p.get("assets")?.split(",").filter(Boolean) || []);
@@ -65,6 +67,7 @@ export default function Details() {
   }
 
   async function continueToPayment() {
+    if (!targetCountry) { setError("Choose the country where you want your campaign views to be delivered."); return; }
     if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one delivery format."); return; }
     if (!name.trim() || !instructions.trim()) { setError("Add a campaign name and clear partner instructions."); return; }
     setError("");
@@ -89,6 +92,7 @@ export default function Details() {
     }
     const params = new URLSearchParams({
       goal,
+      targetCountry,
       platforms: selectedPlatforms.join(","),
       name: name.trim(),
       instructions: instructions.trim(),
@@ -111,6 +115,13 @@ export default function Details() {
 
         <label>Campaign name</label>
         <input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Summer product launch" />
+        <label>Target country — where should people see your ads?</label>
+        <select className="textInput" value={targetCountry} onChange={e => setTargetCountry(e.target.value)}>
+          <option value="">Choose a target country</option>
+          {countryOptions.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}
+        </select>
+        <p className="fieldHint">This is the audience country, not the creator's location. AdBridge chooses eligible creators and manages distribution to reach your target views. You cannot select individual creators or set a minimum follower count.</p>
+
         <label>What should the partner do?</label>
         <textarea value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Describe what should be shown, said, posted, linked or achieved." />
 
