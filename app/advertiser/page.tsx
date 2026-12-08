@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import AdPlacement from "@/components/AdPlacement";
 import NotificationBell from "@/components/NotificationBell";
+import { countryNameForCode } from "@/lib/countries";
 
 type Campaign = {
   id: string;
   name: string;
   goal: string;
+  target_country: string | null;
   platform: string | null;
   status: string;
   max_budget: number | null;
@@ -57,7 +59,7 @@ export default function Advertiser() {
 
       const [campaignResult, profileResult, budgetResult] = await Promise.all([
         supabase.from("campaigns")
-          .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
+          .select("id,name,goal,target_country,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
           .eq("advertiser_id", user.id)
           .order("created_at", { ascending: false }),
         supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
@@ -194,7 +196,7 @@ export default function Advertiser() {
               <div className="campaignIcon">✦</div>
               <div className="campaignInfo">
                 <b>{c.name}</b>
-                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"}</small>
+                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"} · {countryNameForCode(c.target_country)}</small>
                 <small>Funded {money(Number(c.funded_amount || 0))} of {money(Number(c.max_budget || 0))}</small>
               </div>
               <strong>{Number(c.desired_results || 0).toLocaleString()} target</strong>
