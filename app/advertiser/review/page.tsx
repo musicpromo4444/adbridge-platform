@@ -23,61 +23,56 @@ export default function Review() {
     if (!supabase) {
       setError("AdBridge database is not connected.");
       setLoading(false);
+      setRefreshing(false);
       return;
     }
     if (initial) setLoading(true);
     else setRefreshing(true);
     setError("");
     setRows([]);
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
-    }
-
-    const { data: owned, error: campaignError } = await supabase
-      .from("campaigns")
-      .select("id,name,target_country")
-      .eq("advertiser_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (campaignError) {
-      setError("Campaign review summaries could not be loaded. Please try again.");
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
+      const { data: owned, error: campaignError } = await supabase
+        .from("campaigns")
+        .select("id,name,target_country")
+        .eq("advertiser_id", user.id)
+        .order("created_at", { ascending: false });
+      if (campaignError) {
+        setError("Campaign review summaries could not be loaded. Please try again.");
+        return;
+      }
+      const list = (owned || []) as Campaign[];
+      setCampaigns(list);
+      const requested = selectedId ?? (new URLSearchParams(window.location.search).get("campaign") || campaignId);
+      const selected = list.find(c => c.id === requested);
+      const nextId = selected?.id || "";
+      setCampaignId(nextId);
+      const ids = nextId ? [nextId] : list.map(c => c.id);
+      if (!ids.length) {
+        setRows([]);
+        setLastUpdated(new Date());
+        return;
+      }
+      const { data, error: submissionError } = await supabase
+        .from("submissions")
+        .select("campaign_id,status")
+        .in("campaign_id", ids);
+      if (submissionError) {
+        setError("Submission review summaries could not be loaded. Please try again.");
+      } else {
+        setRows((data || []) as ReviewRow[]);
+        setLastUpdated(new Date());
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh review summaries.");
+    } finally {
       setLoading(false);
       setRefreshing(false);
-      return;
     }
-
-    const list = (owned || []) as Campaign[];
-    setCampaigns(list);
-    const requested = selectedId ?? (new URLSearchParams(window.location.search).get("campaign") || campaignId);
-    const selected = list.find(c => c.id === requested);
-    const nextId = selected?.id || "";
-    setCampaignId(nextId);
-
-    const ids = nextId ? [nextId] : list.map(c => c.id);
-    if (!ids.length) {
-      setRows([]);
-      setLastUpdated(new Date());
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    const { data, error: submissionError } = await supabase
-      .from("submissions")
-      .select("campaign_id,status")
-      .in("campaign_id", ids);
-
-    if (submissionError) {
-      setError("Submission review summaries could not be loaded. Please try again.");
-    } else {
-      setRows((data || []) as ReviewRow[]);
-      setLastUpdated(new Date());
-    }
-    setLoading(false);
-    setRefreshing(false);
   }, [campaignId]);
 
   useEffect(() => {
