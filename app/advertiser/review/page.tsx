@@ -3,8 +3,89 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { countryNameForCode } from "@/lib/countries";
 
-type Campaign = { id: string; name: string };
+type Campaign = { id: string; name: string; target_country: string | null };
+type ReviewRow = { campaign_id: string; status: string };
+
+const statusLabel = (status: string) => status.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+
+export default function Review() {
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignId, setCampaignId] = useState("");
+  const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  const load = useCallback(async (selectedId?: string, initial = false) => {
+    if (!supabase) {
+      setError("AdBridge database is not connected.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (initial) setLoading(true);
+    else setRefreshing(true);
+    setError("");
+    setRows([]);
+
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
+
+      const { data: owned, error: campaignError } = await supabase
+        .from("campaigns")
+        .select("id,name,target_country")
+        .eq("advertiser_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (campaignError) {
+        setError("Campaign review summaries could not be loaded. Please try again.");
+        return;
+      }
+
+      const list = (owned || []) as Campaign[];
+      setCampaigns(list);
+      const requested = selectedId ?? (new URLSearchParams(window.location.search).get("campaign") || campaignId);
+      const selected = list.find(c => c.id === requested);
+      const nextId = selected?.id || "";
+      setCampaignId(nextId);
+
+      const ids = nextId ? [nextId] : list.map(c => c.id);
+      if (!ids.length) {
+        setRows([]);
+        setLastUpdated(new Date());
+        return;
+      }
+
+      const { data, error: submissionError } = await supabase
+        .from("submissions")
+        .select("campaign_id,status")
+        .in("campaign_id", ids);
+
+      if (submissionError) {
+        setError("Submission review summaries could not be loaded. Please try again.");
+      } else {
+        setRows((data || []) as ReviewRow[]);
+        setLastUpdated(new Date());
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh review summaries.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [campaignId]);t Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { countryNameForCode } from "@/lib/countries";
+
+type Campaign = { id: string; name: string; target_country: string | null };
 type ReviewRow = { campaign_id: string; status: string };
 
 const statusLabel = (status: string) => status.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
@@ -136,7 +217,7 @@ export default function Review() {
             <label htmlFor="review-campaign-select">Campaign filter</label>
             <select id="review-campaign-select" className="textInput" value={campaignId} onChange={e => void load(e.target.value)}>
               <option value="">All campaigns</option>
-              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name} · {countryNameForCode(c.target_country)}</option>)}
             </select>
           </div>
           <button className="secondary" type="button" onClick={() => void load(campaignId)} disabled={loading || refreshing}>
@@ -164,7 +245,7 @@ export default function Review() {
             <div className="opps">
               {summaries.map(c => (
                 <article className="reviewSummary" key={c.id}>
-                  <div className="choiceRow"><b>{c.name}</b><span>{c.total} submissions</span></div>
+                  <div className="choiceRow"><b>{c.name}</b><span>{countryNameForCode(c.target_country)} · {c.total} submissions</span></div>
                   <p>{c.waiting} awaiting review · {c.approved} approved · {c.changes} changes requested · {c.rejected} rejected{c.other ? " · " + c.other + " other" : ""}</p>
                   <div className="choiceRow">
                     <Link href={"/advertiser/results?campaign=" + c.id}>View campaign results →</Link>
