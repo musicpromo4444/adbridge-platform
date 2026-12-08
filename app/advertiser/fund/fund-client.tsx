@@ -60,6 +60,7 @@ export default function Fund() {
   const assets = p.get("assets") || "";
   const destination = p.get("destination") || "";
   const assetPaths = p.get("assetPaths") || "";
+  const targetCountry = p.get("targetCountry") || "";
   const rate = p.get("rate") || "0";
   const budget = p.get("budget") || "0";
   const results = p.get("results") || "0";
@@ -115,6 +116,7 @@ export default function Fund() {
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user) { window.location.href = "/login"; return; }
     if (!name.trim() || !instructions.trim()) { setError("Campaign name and clear partner instructions are required."); return; }
+    if (!/^[A-Z]{2}$/.test(targetCountry)) { setError("Choose a valid target country before creating the campaign."); return; }
     if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one supported platform and delivery format."); return; }
     if (!Number.isFinite(numericRate) || numericRate <= 0) { setError("Enter a payment rate or agreed fee greater than zero."); return; }
     if (!Number.isFinite(numericBudget) || numericBudget <= 0) { setError("Enter a maximum campaign budget greater than zero."); return; }
@@ -155,7 +157,8 @@ export default function Fund() {
       p_desired_results: numericResults,
       p_destination_url: destination.trim() || null,
       p_asset_types: selectedAssets.map(asset => assetMap[asset]),
-      p_asset_urls: uploadedUrls
+      p_asset_urls: uploadedUrls,
+      p_target_country: targetCountry
     });
     if (createError || !data?.campaign_id) {
       setError(createError?.message || "We couldn't create the campaign. Please check the details and try again.");
