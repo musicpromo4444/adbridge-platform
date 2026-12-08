@@ -33,12 +33,13 @@ const empty: WalletSummary = {
 };
 const naira = (amount: number) =>
   "₦" + Number(amount || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const reasonLabel = (reason: string) => ({
+const reasonLabels: Record<string, string> = {
   campaign_surplus: "Unused campaign budget",
   campaign_funding: "Campaign funding",
   manual_adjustment: "Account adjustment",
   refund: "Wallet refund",
-}[reason] || reason.replaceAll("_", " "));
+};
+const reasonLabel = (reason: string) => reasonLabels[reason] || reason.replaceAll("_", " ");
 
 export default function AdvertiserWalletPage() {
   const [summary, setSummary] = useState<WalletSummary>(empty);
