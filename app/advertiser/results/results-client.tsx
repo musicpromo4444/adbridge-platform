@@ -19,23 +19,35 @@ export default function Results(){
  const[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
  async function load(preferred=requested||campaignId){
   if(!supabase){setError("AdBridge database is not connected.");setLoading(false);return}
-  const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){window.location.href="/login";return}
-  const{data:owned,error:campaignError}=await supabase.from("campaigns").select("id,name,goal,target_country,platform,max_budget,desired_results,payment_method,payment_rate,funded_amount,status").eq("advertiser_id",user.id).order("created_at",{ascending:false});
-  if(campaignError){setError("Campaign results could not be loaded.");setLoading(false);return}
-  const list=(owned||[]) as Campaign[];setCampaigns(list);const selected=list.find(c=>c.id===preferred)||list[0];
-  if(!selected){setCampaignId("");setSummary(empty);setRefreshSubmissions([]);setLoading(false);return}
-  setCampaignId(selected.id);await loadFor(selected.id);
+  setLoading(true);setError("");
+  try{
+   const{data:{user},error:authError}=await supabase.auth.getUser();
+   if(authError||!user){window.location.href="/login";return}
+   const{data:owned,error:campaignError}=await supabase.from("campaigns").select("id,name,goal,target_country,platform,max_budget,desired_results,payment_method,payment_rate,funded_amount,status").eq("advertiser_id",user.id).order("created_at",{ascending:false});
+   if(campaignError){setError("Campaign results could not be loaded.");return}
+   const list=(owned||[]) as Campaign[];setCampaigns(list);const selected=list.find(c=>c.id===preferred)||list[0];
+   if(!selected){setCampaignId("");setSummary(empty);setRefreshSubmissions([]);return}
+   setCampaignId(selected.id);await loadFor(selected.id);
+  }catch{
+   setError("AdBridge could not be reached. Check your connection and refresh campaign results.");
+   setSummary(empty);
+  }finally{setLoading(false)}
  }
  async function loadFor(id:string){
   if(!supabase||!id)return;
   setLoading(true);setError("");
-  const[measurement,submissions]=await Promise.all([
-   supabase.rpc("get_campaign_measurement_summary",{p_campaign_id:id}),
-   supabase.from("submissions").select("id,posted_url").eq("campaign_id",id)
-  ]);
-  if(measurement.error||submissions.error){setError("Verified campaign measurement could not be loaded completely. Please refresh.");setLoading(false);return}
-  setSummary((measurement.data||empty) as Measurement);setRefreshSubmissions((submissions.data||[]) as Submission[]);setLoading(false);
+  try{
+   const[measurement,submissions]=await Promise.all([
+    supabase.rpc("get_campaign_measurement_summary",{p_campaign_id:id}),
+    supabase.from("submissions").select("id,posted_url").eq("campaign_id",id)
+   ]);
+   if(measurement.error||submissions.error){setError("Verified campaign measurement could not be loaded completely. Please refresh.");return}
+   setSummary((measurement.data||empty) as Measurement);setRefreshSubmissions((submissions.data||[]) as Submission[]);
+  }catch{
+   setError("AdBridge could not be reached. Verified campaign results could not be refreshed.");
+  }finally{setLoading(false)}
  }
+
  useEffect(()=>{void load(requested||"")},[requested]);
  useEffect(()=>{
   if(!supabase||!campaignId)return;
