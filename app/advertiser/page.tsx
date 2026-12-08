@@ -65,7 +65,8 @@ export default function Advertiser() {
           .eq("advertiser_id", user.id)
           .order("created_at", { ascending: false }),
         supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
-        supabase.rpc("get_my_campaign_budget_summary")
+        supabase.rpc("get_my_campaign_budget_summary"),
+        supabase.rpc("get_my_advertiser_wallet_summary")
       ]);
 
       if (profileResult.error) {
