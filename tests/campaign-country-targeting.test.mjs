@@ -46,7 +46,7 @@ test("pending refunds are reserved in advertiser budgets and shown separately", 
   assert.match(page, /p\.type === "refund" && p\.status === "pending"/);
   assert.match(page, /confirmed - refunded - refundPending - committed/);
   assert.match(page, /REFUNDS AWAITING PROCESSING/);
-  assert.match(migration, /'pending','held','released','refunded'/);
+  assert.match(migration, /''pending'',''held'',''released'',''refunded''/);
 });
 
 test("advertiser analytics separates social aggregate views from country-verified placement views", () => {
