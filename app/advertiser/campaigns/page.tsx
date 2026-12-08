@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { completionReasonLabel } from "@/lib/campaign-lifecycle";
+import { countryNameForCode } from "@/lib/countries";
 
 type Campaign = {
   id: string;
   name: string;
   goal: string;
+  target_country: string | null;
   platform: string | null;
   status: string;
   max_budget: number | null;
@@ -64,25 +66,34 @@ export default function Campaigns() {
     if (!supabase) {
       setError("AdBridge database is not connected yet.");
       setLoading(false);
+      setRefreshing(false);
       return;
     }
     if (initial) setLoading(true);
     else setRefreshing(true);
     setError("");
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("campaigns")
+         .select("id,name,goal,target_country,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
+        .eq("advertiser_id", user.id)
+        .order("created_at", { ascending: false });
+      if (queryError) {
+        setError("We couldn't load your campaigns right now. Please refresh and try again.");
+      } else {
+        setCampaigns((data || []) as Campaign[]);
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh your campaigns.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    const { data, error: queryError } = await supabase
-      .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
-      .eq("advertiser_id", user.id)
-      .order("created_at", { ascending: false });
-    if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
-    else setCampaigns((data || []) as Campaign[]);
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => { void load(true); }, [load]);
@@ -117,7 +128,7 @@ export default function Campaigns() {
 
   const filtered = useMemo(() => campaigns.filter(c =>
     (tab === "all" || c.status === tab) &&
-    [c.name, c.goal, c.platform || "", c.payment_method || "", c.status]
+    [c.name, c.goal, c.target_country || "", c.platform || "", c.payment_method || "", c.status]
       .join(" ").toLowerCase().includes(search.toLowerCase().trim())
   ), [campaigns, tab, search]);
 
@@ -126,15 +137,20 @@ export default function Campaigns() {
     setBusy(c.id);
     setError("");
     setMessage("");
-    const { data, error: quoteError } = await supabase.rpc("get_campaign_stop_quote", {
-      p_campaign_id: c.id, p_action: action
-    });
-    if (quoteError || !data?.ok) {
-      setError(quoteError?.message || "We couldn't calculate the campaign balance. Nothing has been changed.");
-    } else {
-      setStopQuote({ campaignId: c.id, campaignName: c.name, action, ...data });
+    try {
+      const { data, error: quoteError } = await supabase.rpc("get_campaign_stop_quote", {
+        p_campaign_id: c.id, p_action: action
+      });
+      if (quoteError || !data?.ok) {
+        setError(quoteError?.message || "We couldn't calculate the campaign balance. Nothing has been changed.");
+      } else {
+        setStopQuote({ campaignId: c.id, campaignName: c.name, action, ...data });
+      }
+    } catch {
+      setError("We couldn't reach AdBridge to calculate the campaign balance. Nothing has been changed. Please try again.");
+    } finally {
+      setBusy("");
     }
-    setBusy("");
   }
 
   async function confirmStop() {
@@ -142,12 +158,15 @@ export default function Campaigns() {
     const id = stopQuote.campaignId;
     setBusy(id);
     setError("");
-    const { data, error: stopError } = await supabase.rpc("confirm_campaign_stop", {
-      p_campaign_id: id, p_action: stopQuote.action
-    });
-    if (stopError || !data?.ok) {
-      setError(stopError?.message || "We couldn't complete that action. Your campaign was not changed.");
-    } else {
+    try {
+      const { data, error: stopError } = await supabase.rpc("confirm_campaign_stop", {
+        p_campaign_id: id, p_action: stopQuote.action
+      });
+      if (stopError || !data?.ok) {
+        setError(stopError?.message || "We couldn't complete that action. Your campaign was not changed.");
+        return;
+      }
+
       if (data.status === "paused") {
         setMessage("Campaign paused. Its remaining funds stay reserved.");
       } else {
@@ -155,28 +174,51 @@ export default function Campaigns() {
         let closeMessage = expectedRefund > 0
           ? "Campaign closed. Your refund request has been recorded and is awaiting payment processing."
           : "Campaign closed. There is no eligible unspent balance to refund.";
-        const { data: refundId, error: refundLookupError } = expectedRefund > 0
-          ? await supabase.rpc("get_my_campaign_pending_refund", { p_campaign_id: id })
-          : { data: null, error: null };
-        if (!refundLookupError && refundId) {
-          const { data: refundResult, error: refundProcessError } = await supabase.functions.invoke("process-campaign-refund", { body: { refund_payment_id: refundId } });
-          const refundStates = (refundResult?.attempts || []).map((attempt: { status?: string }) => attempt.status || "unknown");
-          closeMessage = refundProcessError || !refundResult?.ok
-            ? "Campaign closed. Your refund request is saved; automatic Paystack processing could not start, so it remains available for admin settlement."
-            : refundStates.length === 0
-              ? "Campaign closed. The refund request is saved, but no Paystack refund allocation was created. AdBridge administrators can review the payment method and settle it."
-              : refundStates.every((status: string) => status === "processed")
-                ? "Campaign closed. Paystack confirms the refund is processed. Your bank may take additional time to credit the funds."
-              : refundStates.some((status: string) => ["failed", "manual_review", "needs-attention"].includes(status))
-                ? "Campaign closed. Paystack needs attention on this refund. The request is saved and AdBridge administrators can review the affected allocation."
-                : "Campaign closed. Your Paystack refund has been submitted and is awaiting provider processing.";
+
+        if (expectedRefund > 0) {
+          try {
+            const { data: refundId, error: refundLookupError } = await supabase.rpc(
+              "get_my_campaign_pending_refund",
+              { p_campaign_id: id }
+            );
+            if (refundLookupError || !refundId) {
+              closeMessage = "Campaign closed. Your refund request is recorded, but automatic processing could not be started. AdBridge administrators can review and settle it.";
+            } else {
+              const { data: refundResult, error: refundProcessError } = await supabase.functions.invoke(
+                "process-campaign-refund",
+                { body: { refund_payment_id: refundId } }
+              );
+              const refundStates = (refundResult?.attempts || []).map(
+                (attempt: { status?: string }) => attempt.status || "unknown"
+              );
+              closeMessage = refundProcessError || !refundResult?.ok
+                ? "Campaign closed. Your refund request is saved; automatic Paystack processing could not start, so it remains available for admin settlement."
+                : refundStates.length === 0
+                  ? "Campaign closed. The refund request is saved, but no Paystack refund allocation was created. AdBridge administrators can review the payment method and settle it."
+                  : refundStates.every((status: string) => status === "processed")
+                    ? "Campaign closed. Paystack confirms the refund is processed. Your bank may take additional time to credit the funds."
+                    : refundStates.some((status: string) => ["failed", "manual_review", "needs-attention"].includes(status))
+                      ? "Campaign closed. Paystack needs attention on this refund. The request is saved and AdBridge administrators can review the affected allocation."
+                      : "Campaign closed. Your Paystack refund has been submitted and is awaiting provider processing.";
+            }
+          } catch {
+            closeMessage = "Campaign closed. Your refund request is recorded, but automatic Paystack processing could not be confirmed. AdBridge administrators can review the settlement.";
+          }
         }
         setMessage(closeMessage);
       }
+
       setStopQuote(null);
-      await load();
+      try {
+        await load();
+      } catch {
+        setError("Your campaign action was saved, but the campaign list could not refresh. Please refresh the page.");
+      }
+    } catch {
+      setError("We couldn't reach AdBridge to complete that action. Refresh the campaign list before trying again.");
+    } finally {
+      setBusy("");
     }
-    setBusy("");
   }
 
   async function changeStatus(id: string, status: string) {
@@ -184,15 +226,21 @@ export default function Campaigns() {
     setBusy(id);
     setError("");
     setMessage("");
-    const { error: rpcError } = await supabase.rpc("set_campaign_status", {
-      p_campaign_id: id, p_status: status
-    });
-    if (rpcError) setError(rpcError.message || "We couldn't update this campaign. Please try again.");
-    else {
-      setMessage(status === "active" ? "Campaign activated or resumed successfully." : `Campaign status updated to ${status.replaceAll("_", " ")}.`);
-      await load();
+    try {
+      const { error: rpcError } = await supabase.rpc("set_campaign_status", {
+        p_campaign_id: id, p_status: status
+      });
+      if (rpcError) {
+        setError(rpcError.message || "We couldn't update this campaign. Please try again.");
+      } else {
+        setMessage(status === "active" ? "Campaign activated or resumed successfully." : `Campaign status updated to ${status.replaceAll("_", " ")}.`);
+        await load();
+      }
+    } catch {
+      setError("We couldn't reach AdBridge to update this campaign. Refresh the page before trying again.");
+    } finally {
+      setBusy("");
     }
-    setBusy("");
   }
 
   return (
@@ -242,7 +290,7 @@ export default function Campaigns() {
                   </div>
                   <h3>{c.name}</h3>
                   {c.status === "completed" && <div className="infoBox"><b>Campaign delivery completed</b><p>{completionReasonLabel(c.completion_reason)}</p>{c.completed_at && <small>{new Date(c.completed_at).toLocaleString()}</small>}</div>}
-                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"}</p>
+                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"} · Target country: {countryNameForCode(c.target_country)} · {Number(c.desired_results || 0).toLocaleString("en-NG")} target results</p>
                   <p>{pretty(c.payment_method)} · {money(c.payment_rate)} per result</p>
                   <div className="statsGrid">
                     <div><b>GROSS BUDGET</b><strong>{money(c.max_budget)}</strong></div>

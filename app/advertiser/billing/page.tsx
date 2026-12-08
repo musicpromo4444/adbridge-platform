@@ -16,7 +16,14 @@ type PaymentRow = {
 };
 
 const naira = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
-const statusLabel = (s: string, type: string) => s === "held" ? (type === "funding" ? "Confirmed · campaign escrow" : "Held · verification / fraud review") : s.replaceAll("_", " ");
+const statusLabel = (s: string, type: string) => {
+  if (type === "funding" && s === "held") return "Confirmed · campaign escrow";
+  if (type === "refund" && s === "pending") return "Refund requested · awaiting processing";
+  if (type === "refund" && s === "held") return "Refund held · manual settlement";
+  if (type === "refund" && ["released", "refunded"].includes(s)) return "Refund processed";
+  if (type === "creator_payment" && ["pending", "held"].includes(s)) return "Held · verification / fraud review";
+  return s.replaceAll("_", " ");
+};
 
 export default function AdvertiserBilling() {
   const [rows, setRows] = useState<PaymentRow[]>([]);
@@ -25,22 +32,32 @@ export default function AdvertiserBilling() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async (initial = false) => {
-      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); setRefreshing(false); return; }
-      if (initial) setLoading(true); else setRefreshing(true);
-      setError("");
+    if (!supabase) {
+      setError("AdBridge database is not connected.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (initial) setLoading(true);
+    else setRefreshing(true);
+    setError("");
+    try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) { window.location.href = "/login"; return; }
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
       const { data: ownedCampaigns, error: campaignError } = await supabase
         .from("campaigns")
         .select("id")
         .eq("advertiser_id", user.id);
       if (campaignError) {
-        setError("We couldn't load your billing history."); setLoading(false); setRefreshing(false);
+        setError("We couldn't load your billing history.");
         return;
       }
       const campaignIds = (ownedCampaigns || []).map(c => c.id);
       if (!campaignIds.length) {
-        setRows([]); setLoading(false); setRefreshing(false);
+        setRows([]);
         return;
       }
       const { data, error: queryError } = await supabase
@@ -49,10 +66,17 @@ export default function AdvertiserBilling() {
         .in("campaign_id", campaignIds)
         .in("type", ["funding", "refund", "creator_payment"])
         .order("created_at", { ascending: false });
-      if (queryError) setError("We couldn't load your billing history.");
-      else setRows((data || []) as PaymentRow[]);
+      if (queryError) {
+        setError("We couldn't load your billing history.");
+      } else {
+        setRows((data || []) as PaymentRow[]);
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh billing.");
+    } finally {
       setLoading(false);
       setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => { void load(true); }, [load]);
@@ -75,7 +99,8 @@ export default function AdvertiserBilling() {
 
   const totals = useMemo(() => ({
     confirmed: rows.filter(r => r.type === "funding" && ["held", "released"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
-    refunded: rows.filter(r => r.type === "refund" && ["held", "released"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
+    refundPending: rows.filter(r => r.type === "refund" && r.status === "pending").reduce((n, r) => n + Number(r.amount || 0), 0),
+    refunded: rows.filter(r => r.type === "refund" && ["held", "released", "refunded"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0),
     pending: rows.filter(r => r.type === "funding" && r.status === "pending").reduce((n, r) => n + Number(r.amount || 0), 0),
     paid: rows.filter(r => r.type === "creator_payment" && r.status === "released").reduce((n, r) => n + Number(r.amount || 0), 0),
     held: rows.filter(r => r.type === "creator_payment" && ["pending", "held"].includes(r.status)).reduce((n, r) => n + Number(r.amount || 0), 0)
@@ -92,9 +117,9 @@ export default function AdvertiserBilling() {
         {!error && <div className="statsGrid">
           <div><b>CONFIRMED FUNDING</b><strong>{loading ? "—" : naira(totals.confirmed)}</strong></div>
           <div><b>AWAITING CONFIRMATION</b><strong>{loading ? "—" : naira(totals.pending)}</strong></div>
-          <div><b>CREATOR / PUBLISHER PAYOUTS</b><strong>{loading ? "—" : naira(totals.paid)}</strong></div>
+          <div><b>CREATOR PAYOUTS</b><strong>{loading ? "—" : naira(totals.paid)}</strong></div>
           <div><b>PAYOUTS HELD FOR REVIEW</b><strong>{loading ? "—" : naira(totals.held)}</strong></div>
-          <div><b>REFUNDS RECORDED</b><strong>{loading ? "—" : naira(totals.refunded)}</strong></div>
+          <div><b>REFUNDS AWAITING PROCESSING</b><strong>{loading ? "—" : naira(totals.refundPending)}</strong></div>\n          <div><b>REFUNDS PROCESSED / SETTLED</b><strong>{loading ? "—" : naira(totals.refunded)}</strong></div>
         </div>}
         {error && <div className="errorBox" role="alert">{error} <button type="button" className="secondary" onClick={() => void load()} disabled={refreshing}>Retry billing</button></div>}
         {loading && <div className="successBox">Loading billing history…</div>}
@@ -107,7 +132,7 @@ export default function AdvertiserBilling() {
               const campaign = Array.isArray(row.campaigns) ? row.campaigns[0] : row.campaigns;
               return (
                 <article key={row.id}>
-                  <div className="choiceRow"><b>{row.type === "funding" ? "Campaign funding" : row.type === "refund" ? "Refund" : "Creator / publisher payout"}</b><strong>{naira(Number(row.amount || 0))}</strong></div>
+                  <div className="choiceRow"><b>{row.type === "funding" ? "Campaign funding" : row.type === "refund" ? "Refund" : "Creator payout"}</b><strong>{naira(Number(row.amount || 0))}</strong></div>
                   <h3>{campaign?.name || "Campaign"}</h3>
                   <p>{statusLabel(row.status, row.type)} · {(row.provider || "AdBridge ledger").toUpperCase()}</p>
                   <small>{new Date(row.created_at).toLocaleString()}</small>

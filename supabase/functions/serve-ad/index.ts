@@ -12,6 +12,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="GET")return json({error:"GET required"},405);
  const url=new URL(req.url),propertyId=(url.searchParams.get("property_id")||"").trim(),platform=(url.searchParams.get("platform")||"").trim(),format=(url.searchParams.get("format")||"").trim();
  if(!propertyId||!platform||!format)return json({error:"property_id, platform and format are required"},400);
+ const visitorCountry=(req.headers.get("x-vercel-ip-country")||req.headers.get("cf-ipcountry")||"").trim().toUpperCase();
  const supabaseUrl=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!supabaseUrl||!serviceKey)return json({error:"Delivery service is not configured"},503);
  const db=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -40,9 +41,13 @@ Deno.serve(async(req:Request)=>{
   if((startsAt!==null&&(!Number.isFinite(startsAt)||startsAt>currentTime))||(endsAt!==null&&(!Number.isFinite(endsAt)||endsAt<currentTime)))continue;
   const {data:application}=await db.from("publisher_campaigns").select("id,status,selected_platform,selected_format").eq("id",p.publisher_application_id).eq("publisher_id",property.publisher_id).eq("campaign_id",p.campaign_id).eq("selected_property_id",propertyId).eq("status","approved").maybeSingle();
   if(!application||application.selected_platform!==platform||application.selected_format!==format)continue;
-  const {data:campaign}=await db.from("campaigns").select("id,status").eq("id",p.campaign_id).eq("status","active").maybeSingle();
+  const {data:campaign}=await db.from("campaigns").select("id,status,target_country").eq("id",p.campaign_id).eq("status","active").maybeSingle();
   if(!campaign)continue;
+  // Country-targeted campaigns are served only when trusted edge geolocation
+  // matches the advertiser's selected audience country. Never trust a query
+  // parameter or browser-supplied country value for this decision.
+  if(campaign.target_country&&(!visitorCountry||campaign.target_country!==visitorCountry))continue;
   ads.push({placement_id:p.id,placement_key:p.placement_key,campaign_id:p.campaign_id,name:p.name,format:p.format,creative_url:safeHttpUrl(p.creative_asset_url),destination_url:safeHttpUrl(p.action_url),description:p.description,frequency_cap:p.frequency_cap});
  }
- return json({ads,property_id:propertyId,platform,format});
+ return json({ads,property_id:propertyId,platform,format,geo_country:visitorCountry||null});
 });

@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import AdPlacement from "@/components/AdPlacement";
 import NotificationBell from "@/components/NotificationBell";
+import { countryNameForCode } from "@/lib/countries";
 
 type Campaign = {
   id: string;
   name: string;
   goal: string;
+  target_country: string | null;
   platform: string | null;
   status: string;
   max_budget: number | null;
@@ -30,6 +32,8 @@ export default function Advertiser() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [budgetRows, setBudgetRows] = useState<BudgetSummary[]>([]);
   const [budgetReady, setBudgetReady] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletReady, setWalletReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -48,66 +52,77 @@ export default function Advertiser() {
     setError("");
     setBudgetReady(false);
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
-    }
-
-    const [campaignResult, profileResult, budgetResult] = await Promise.all([
-      supabase.from("campaigns")
-        .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
-        .eq("advertiser_id", user.id)
-        .order("created_at", { ascending: false }),
-      supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
-      supabase.rpc("get_my_campaign_budget_summary")
-    ]);
-
-    if (profileResult.error) {
-      setError("We could not verify your advertiser account. Please refresh and try again.");
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-    if (!profileResult.data || profileResult.data.role !== "advertiser") {
-      window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
-      return;
-    }
-
-    if (campaignResult.error) {
-      setError("We couldn't load your campaigns. Please refresh and try again.");
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    const owned = (campaignResult.data || []) as Campaign[];
-    let submissionRows: Submission[] = [];
-    if (owned.length) {
-      const result = await supabase.from("submissions")
-        .select("campaign_id,status")
-        .in("campaign_id", owned.map(c => c.id));
-      if (result.error) {
-        setError("Campaigns loaded, but submission summaries could not be loaded.");
-      } else {
-        submissionRows = (result.data || []) as Submission[];
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
       }
-    }
 
-    setCampaigns(owned);
-    setSubmissions(submissionRows);
-    if (!budgetResult.error) {
-      setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
-      setBudgetReady(true);
-    } else {
+      const [campaignResult, profileResult, budgetResult, walletResult] = await Promise.all([
+        supabase.from("campaigns")
+          .select("id,name,goal,target_country,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
+          .eq("advertiser_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
+        supabase.rpc("get_my_campaign_budget_summary"),
+        supabase.rpc("get_my_advertiser_wallet_summary")
+      ]);
+
+      if (profileResult.error) {
+        setError("We could not verify your advertiser account. Please refresh and try again.");
+        return;
+      }
+      if (!profileResult.data || profileResult.data.role !== "advertiser") {
+        window.location.href = profileResult.data?.role === "creator" ? "/creator" : "/";
+        return;
+      }
+
+      if (campaignResult.error) {
+        setError("We couldn't load your campaigns. Please refresh and try again.");
+        return;
+      }
+
+      const owned = (campaignResult.data || []) as Campaign[];
+      let submissionRows: Submission[] = [];
+      if (owned.length) {
+        const result = await supabase.from("submissions")
+          .select("campaign_id,status")
+          .in("campaign_id", owned.map(c => c.id));
+        if (result.error) {
+          setError("Campaigns loaded, but submission summaries could not be loaded.");
+        } else {
+          submissionRows = (result.data || []) as Submission[];
+        }
+      }
+
+      setCampaigns(owned);
+      setSubmissions(submissionRows);
+      if (!budgetResult.error) {
+        setBudgetRows((budgetResult.data || []) as BudgetSummary[]);
+        setBudgetReady(true);
+      } else {
+        setBudgetRows([]);
+        setBudgetReady(false);
+        setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+      }
+      if (!walletResult.error) {
+        setWalletBalance(Number(walletResult.data?.balance || 0));
+        setWalletReady(true);
+      } else {
+        setWalletBalance(0);
+        setWalletReady(false);
+      }
+      setName(profileResult.data.display_name || user.email?.split("@")[0] || "Advertiser");
+      setUpdatedAt(new Date());
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh the dashboard.");
       setBudgetRows([]);
       setBudgetReady(false);
-      setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
-    setUpdatedAt(new Date());
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -172,7 +187,7 @@ export default function Advertiser() {
       <section className="statsGrid" aria-label="Campaign overview">
         <div><b>CAMPAIGNS</b><strong>{loading ? "—" : stats.total}</strong><small>All your campaigns</small></div>
         <div><b>ACTIVE</b><strong>{loading ? "—" : stats.active}</strong><small>Currently running</small></div>
-        <div><b>FUNDS CONFIRMED</b><strong>{loading || !budgetReady ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
+        <div><b>FUNDS CONFIRMED</b><strong>{loading || !budgetReady ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>\n        <div><b>ADVERTISER WALLET</b><strong>{loading || !walletReady ? "—" : money(walletBalance)}</strong><small><Link href="/advertiser/wallet">Available surplus credits →</Link></small></div>
         <div><b>REMAINING FUNDED BUDGET</b><strong>{loading || !budgetReady ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>
         <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading || !budgetReady ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
         <div><b>AWAITING REVIEW</b><strong>{loading ? "—" : stats.awaitingReview}</strong><small>Submissions awaiting AdBridge</small></div>
@@ -191,7 +206,7 @@ export default function Advertiser() {
               <div className="campaignIcon">✦</div>
               <div className="campaignInfo">
                 <b>{c.name}</b>
-                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"}</small>
+                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"} · {countryNameForCode(c.target_country)}</small>
                 <small>Funded {money(Number(c.funded_amount || 0))} of {money(Number(c.max_budget || 0))}</small>
               </div>
               <strong>{Number(c.desired_results || 0).toLocaleString()} target</strong>
@@ -213,7 +228,7 @@ export default function Advertiser() {
           <div className="asideDivider" />
           <Link href="/advertiser/campaigns">Manage campaigns →</Link>
           <div className="asideDivider" />
-          <Link href="/advertiser/budget">Campaign budget control →</Link>
+          <Link href="/advertiser/budget">Campaign budget control →</Link>\n          <div className="asideDivider" />\n          <Link href="/advertiser/wallet">Advertiser wallet →</Link>
         </aside>
       </div>
 
@@ -228,7 +243,7 @@ export default function Advertiser() {
           <Link href="/advertiser/analytics"><b>▥</b><span>Analytics</span><small>Performance across your campaigns</small></Link>
           <Link href="/reports"><b>▤</b><span>Reports</span><small>Export campaign performance and funding</small></Link>
           <Link href="/advertiser/billing"><b>₦</b><span>Billing & payments</span><small>Confirmed funding and refunds</small></Link>
-          <Link href="/advertiser/budget"><b>↗</b><span>Budget control</span><small>Confirmed funds, committed payouts and remaining balance</small></Link>
+          <Link href="/advertiser/budget"><b>↗</b><span>Budget control</span><small>Confirmed funds, committed payouts and remaining balance</small></Link>\n          <Link href="/advertiser/wallet"><b>₦</b><span>Advertiser wallet</span><small>Unused net funds from completed campaigns</small></Link>
           <Link href="/notifications"><b>◉</b><span>Notifications</span><small>Campaign funding, delivery and review updates</small></Link>
           <Link href="/integrations"><b>↔</b><span>Integration hub</span><small>Tracking and publisher integrations</small></Link>
         </div>

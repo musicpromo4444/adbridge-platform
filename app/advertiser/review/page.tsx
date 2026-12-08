@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { countryNameForCode } from "@/lib/countries";
 
-type Campaign = { id: string; name: string };
+type Campaign = { id: string; name: string; target_country: string | null };
 type ReviewRow = { campaign_id: string; status: string };
 
 const statusLabel = (status: string) => status.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
@@ -22,61 +23,56 @@ export default function Review() {
     if (!supabase) {
       setError("AdBridge database is not connected.");
       setLoading(false);
+      setRefreshing(false);
       return;
     }
     if (initial) setLoading(true);
     else setRefreshing(true);
     setError("");
     setRows([]);
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
-    }
-
-    const { data: owned, error: campaignError } = await supabase
-      .from("campaigns")
-      .select("id,name")
-      .eq("advertiser_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (campaignError) {
-      setError("Campaign review summaries could not be loaded. Please try again.");
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
+      const { data: owned, error: campaignError } = await supabase
+        .from("campaigns")
+        .select("id,name,target_country")
+        .eq("advertiser_id", user.id)
+        .order("created_at", { ascending: false });
+      if (campaignError) {
+        setError("Campaign review summaries could not be loaded. Please try again.");
+        return;
+      }
+      const list = (owned || []) as Campaign[];
+      setCampaigns(list);
+      const requested = selectedId ?? (new URLSearchParams(window.location.search).get("campaign") || campaignId);
+      const selected = list.find(c => c.id === requested);
+      const nextId = selected?.id || "";
+      setCampaignId(nextId);
+      const ids = nextId ? [nextId] : list.map(c => c.id);
+      if (!ids.length) {
+        setRows([]);
+        setLastUpdated(new Date());
+        return;
+      }
+      const { data, error: submissionError } = await supabase
+        .from("submissions")
+        .select("campaign_id,status")
+        .in("campaign_id", ids);
+      if (submissionError) {
+        setError("Submission review summaries could not be loaded. Please try again.");
+      } else {
+        setRows((data || []) as ReviewRow[]);
+        setLastUpdated(new Date());
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh review summaries.");
+    } finally {
       setLoading(false);
       setRefreshing(false);
-      return;
     }
-
-    const list = (owned || []) as Campaign[];
-    setCampaigns(list);
-    const requested = selectedId ?? (new URLSearchParams(window.location.search).get("campaign") || campaignId);
-    const selected = list.find(c => c.id === requested);
-    const nextId = selected?.id || "";
-    setCampaignId(nextId);
-
-    const ids = nextId ? [nextId] : list.map(c => c.id);
-    if (!ids.length) {
-      setRows([]);
-      setLastUpdated(new Date());
-      setLoading(false);
-      setRefreshing(false);
-      return;
-    }
-
-    const { data, error: submissionError } = await supabase
-      .from("submissions")
-      .select("campaign_id,status")
-      .in("campaign_id", ids);
-
-    if (submissionError) {
-      setError("Submission review summaries could not be loaded. Please try again.");
-    } else {
-      setRows((data || []) as ReviewRow[]);
-      setLastUpdated(new Date());
-    }
-    setLoading(false);
-    setRefreshing(false);
   }, [campaignId]);
 
   useEffect(() => {
@@ -136,7 +132,7 @@ export default function Review() {
             <label htmlFor="review-campaign-select">Campaign filter</label>
             <select id="review-campaign-select" className="textInput" value={campaignId} onChange={e => void load(e.target.value)}>
               <option value="">All campaigns</option>
-              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {campaigns.map(c => <option key={c.id} value={c.id}>{c.name} · {countryNameForCode(c.target_country)}</option>)}
             </select>
           </div>
           <button className="secondary" type="button" onClick={() => void load(campaignId)} disabled={loading || refreshing}>
