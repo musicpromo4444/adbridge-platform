@@ -32,22 +32,32 @@ export default function AdvertiserBilling() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async (initial = false) => {
-      if (!supabase) { setError("AdBridge database is not connected."); setLoading(false); setRefreshing(false); return; }
-      if (initial) setLoading(true); else setRefreshing(true);
-      setError("");
+    if (!supabase) {
+      setError("AdBridge database is not connected.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (initial) setLoading(true);
+    else setRefreshing(true);
+    setError("");
+    try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) { window.location.href = "/login"; return; }
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
       const { data: ownedCampaigns, error: campaignError } = await supabase
         .from("campaigns")
         .select("id")
         .eq("advertiser_id", user.id);
       if (campaignError) {
-        setError("We couldn't load your billing history."); setLoading(false); setRefreshing(false);
+        setError("We couldn't load your billing history.");
         return;
       }
       const campaignIds = (ownedCampaigns || []).map(c => c.id);
       if (!campaignIds.length) {
-        setRows([]); setLoading(false); setRefreshing(false);
+        setRows([]);
         return;
       }
       const { data, error: queryError } = await supabase
@@ -56,10 +66,17 @@ export default function AdvertiserBilling() {
         .in("campaign_id", campaignIds)
         .in("type", ["funding", "refund", "creator_payment"])
         .order("created_at", { ascending: false });
-      if (queryError) setError("We couldn't load your billing history.");
-      else setRows((data || []) as PaymentRow[]);
+      if (queryError) {
+        setError("We couldn't load your billing history.");
+      } else {
+        setRows((data || []) as PaymentRow[]);
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh billing.");
+    } finally {
       setLoading(false);
       setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => { void load(true); }, [load]);
