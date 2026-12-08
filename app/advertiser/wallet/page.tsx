@@ -118,7 +118,7 @@ export default function AdvertiserWalletPage() {
           </button>
         </div>
         <section className="statsGrid">
-          <div><b>AVAILABLE WALLET BALANCE</b><strong>{loading ? "—" : naira(summary.balance)}</strong></div>
+          <div><b>WALLET BALANCE</b><strong>{loading ? "—" : naira(summary.balance)}</strong></div>
           <div><b>TOTAL CREDITS</b><strong>{loading ? "—" : naira(summary.credits_total)}</strong></div>
           <div><b>TOTAL DEBITS</b><strong>{loading ? "—" : naira(summary.debits_total)}</strong></div>
         </section>
