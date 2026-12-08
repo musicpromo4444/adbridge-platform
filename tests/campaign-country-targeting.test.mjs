@@ -39,6 +39,16 @@ test("country-targeted placement settlement and cancellation use verified matchi
   assert.match(stopQuote, /upper\(coalesce\(e\.country/);
 });
 
+test("country-targeted performance campaigns are restricted to geo-verifiable placements", () => {
+  const migration = read("../supabase/migrations/20261208001000_adbridge_validate_country_performance_platforms.sql");
+  const payment = read("../app/advertiser/new/payment/payment-client.tsx");
+  const edit = read("../app/advertiser/campaigns/[id]/edit/page.tsx");
+  assert.match(migration, /Country-targeted performance campaigns require website\/app placements/);
+  assert.match(payment, /countryVerifiedPlatforms/);
+  assert.match(payment, /Country-targeted performance pricing requires/);
+  assert.match(edit, /Country-targeted performance pricing requires/);
+});
+
 test("country-targeted campaigns complete at the verified audience target", () => {
   const migration = read("../supabase/migrations/20261208000900_adbridge_complete_campaign_on_target.sql");
   assert.match(migration, /c\.target_country is null/);
