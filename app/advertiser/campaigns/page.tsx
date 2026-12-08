@@ -64,25 +64,34 @@ export default function Campaigns() {
     if (!supabase) {
       setError("AdBridge database is not connected yet.");
       setLoading(false);
+      setRefreshing(false);
       return;
     }
     if (initial) setLoading(true);
     else setRefreshing(true);
     setError("");
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      window.location.href = "/login";
-      return;
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login";
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("campaigns")
+        .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
+        .eq("advertiser_id", user.id)
+        .order("created_at", { ascending: false });
+      if (queryError) {
+        setError("We couldn't load your campaigns right now. Please refresh and try again.");
+      } else {
+        setCampaigns((data || []) as Campaign[]);
+      }
+    } catch {
+      setError("AdBridge could not be reached. Check your connection and refresh your campaigns.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    const { data, error: queryError } = await supabase
-      .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
-      .eq("advertiser_id", user.id)
-      .order("created_at", { ascending: false });
-    if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
-    else setCampaigns((data || []) as Campaign[]);
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => { void load(true); }, [load]);
