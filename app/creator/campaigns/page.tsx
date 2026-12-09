@@ -28,7 +28,18 @@ export default function Campaigns(){
    supabase.from("campaign_formats").select("campaign_id,format,status,requirements"),
    supabase.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true)
   ]);
-  if(!mounted)return;if(queryError){setError("We couldn't load campaigns right now.")}else{setCampaigns(data??[]);setAccepted(acceptedResult?.data??[]);setFormats(formatResult?.data??[]);setTargets(targetResult?.data??[])}setLoading(false)}
+  if(!mounted)return;
+  const relatedQueryError=acceptedResult?.error||formatResult?.error||targetResult?.error;
+  if(queryError||relatedQueryError){
+   setError("We couldn't load all campaign details. Your campaign list is hidden until every required detail loads correctly. Refresh to try again.");
+   setCampaigns([]);setAccepted([]);setFormats([]);setTargets([]);
+  }else{
+   setCampaigns(data??[]);
+   setAccepted(acceptedResult?.data??[]);
+   setFormats(formatResult?.data??[]);
+   setTargets(targetResult?.data??[]);
+  }
+  setLoading(false)}
  load();
   let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null=null;
   void (async()=>{
