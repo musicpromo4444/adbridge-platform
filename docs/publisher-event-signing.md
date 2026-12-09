@@ -1,6 +1,6 @@
 # AdBridge creator event signing
 
-Website and app Creators can submit impression, click, video-view, install, and conversion events through the `track-ad-event` Supabase Edge Function.
+Creators with websites or apps can submit impression, click, video-view, install, and conversion events through the `track-ad-event` Supabase Edge Function.
 
 ## 1. Issue a property key
 
@@ -98,7 +98,7 @@ For native apps, add `x-adbridge-app-id` with the exact verified app identifier.
 ## 3. What AdBridge enforces
 
 - Duplicate event IDs are rejected.
-- Publisher properties must be verified and belong to the placement owner.
+- Creator properties must be verified and belong to the placement owner.
 - Website origins and native app identifiers are checked.
 - IP and visitor velocity are scored; high-volume IP traffic is rate-limited.
 - Client-only telemetry remains unverified and cannot become payable.
@@ -107,7 +107,7 @@ For native apps, add `x-adbridge-app-id` with the exact verified app identifier.
 
 ## Key lifecycle status and revocation
 
-Use the authenticated Creator tracking-key Edge Function with the selected verified property.
+Use the authenticated tracking-key Edge Function with the selected verified property.
 
 Status request:
 
