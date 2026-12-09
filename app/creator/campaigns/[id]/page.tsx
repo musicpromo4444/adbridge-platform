@@ -11,7 +11,13 @@ type CampaignTest={id:string;title:string;instructions:string;action_label:strin
 
 export default function CampaignDetails(){
  const params=useParams<{id:string}>();const [campaign,setCampaign]=useState<Campaign|null>(null);const [assets,setAssets]=useState<Asset[]>([]);const [formats,setFormats]=useState<CampaignFormat[]>([]);const [campaignTest,setCampaignTest]=useState<CampaignTest|null>(null);const [loading,setLoading]=useState(true);const [phase,setPhase]=useState<"locked"|"understand"|"test"|"unlocked"|"verification">("locked");const [saving,setSaving]=useState(false);const [actionOpened,setActionOpened]=useState(false);const [error,setError]=useState("");const [verificationRequired,setVerificationRequired]=useState(false);
-  useEffect(()=>{async function load(){if(!supabase){setError("AdBridge database is not connected yet.");setLoading(false);return}const [{data,error:campaignError},{data:assetData},{data:formatData},{data:testData,error:testError},{data:settings}]=await Promise.all([
+  useEffect(()=>{async function load(){if(!supabase){setError("AdBridge database is not connected yet.");setLoading(false);return}
+ const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){window.location.href="/login";return}
+ const{data:profile,error:profileError}=await supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
+ if(profileError){setError("We couldn't verify your Creator account. Refresh and try again.");setLoading(false);return}
+ if(profile?.role!=="creator"){window.location.href=profile?.role==="advertiser"?"/advertiser":"/";return}
+ if(!profile.verified){window.location.href="/creator/verification";return}
+ const [{data,error:campaignError},{data:assetData},{data:formatData},{data:testData,error:testError},{data:settings}]=await Promise.all([
   supabase.from("campaigns").select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget").eq("id",params.id).single(),
   supabase.from("campaign_assets").select("asset_type,asset_url").eq("campaign_id",params.id),
   supabase.from("campaign_formats").select("format,status,requirements").eq("campaign_id",params.id),
