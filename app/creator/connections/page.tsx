@@ -56,6 +56,22 @@ export default function Connections() {
       return;
     }
 
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("role,verified").eq("id", user.id).maybeSingle();
+    if (profileError) {
+      setLoadError("Your Creator account could not be verified. Refresh and try again.");
+      setLoading(false);
+      return;
+    }
+    if (profile?.role !== "creator") {
+      window.location.href = profile?.role === "advertiser" ? "/advertiser" : "/";
+      return;
+    }
+    if (!profile.verified) {
+      window.location.href = "/creator/verification";
+      return;
+    }
+
     const { data, error } = await supabase
       .from("creator_platform_connections")
       .select("platform,connected,expires_at,updated_at")
