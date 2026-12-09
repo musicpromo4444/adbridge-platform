@@ -26,7 +26,7 @@ export default function CampaignDetails(){
  ]);
  if(campaignError||!data){setError("This campaign could not be found.");setLoading(false);return}if(testError){setError("The campaign test could not be loaded.");setLoading(false);return}
  setCampaign(data);setAssets(assetData??[]);setFormats(formatData??[]);setCampaignTest(testData??null);const required=Boolean(settings?.require_creator_verification);setVerificationRequired(required);
- const {data:{user}}=await supabase.auth.getUser();const creatorId=user?.id||null;let alreadyAccepted=false;let testCompleted=false;
+ const creatorId=user.id;let alreadyAccepted=false;let testCompleted=false;
  if(creatorId){
   const {data:job,error:jobError}=await supabase.from("creator_campaigns").select("id,status").eq("campaign_id",params.id).eq("creator_id",creatorId).limit(1).maybeSingle();
   if(jobError){setError("We could not check your campaign access. Refresh and try again.");setLoading(false);return}
