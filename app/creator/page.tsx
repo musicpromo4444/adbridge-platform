@@ -56,7 +56,7 @@ export default function CreatorDashboard() {
       db.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       db.rpc("get_creator_earnings_summary"),
     ]);
-    if(!profileRes.data||!["creator","publisher"].includes(profileRes.data.role||"")){window.location.href="/";return;}
+    if(!profileRes.data||profileRes.data.role!=="creator"){window.location.href="/";return;}
     if(!profileRes.data.verified){window.location.href="/creator/verification";return;}
     const failures=[jobRes.error,propertyRes.error,applicationRes.error,earningsRes.error].filter(Boolean);
     if(failures.length)setError("Some dashboard information could not be loaded. Refresh to retry.");
