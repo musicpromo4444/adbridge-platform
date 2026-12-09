@@ -68,6 +68,21 @@ export default function Work() {
       window.location.href = "/login";
       return;
     }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("role,verified").eq("id", user.id).maybeSingle();
+    if (profileError) {
+      setError("We couldn't verify your Creator account. Please refresh and try again.");
+      setLoading(false);
+      return;
+    }
+    if (profile?.role !== "creator") {
+      window.location.href = profile?.role === "advertiser" ? "/advertiser" : "/";
+      return;
+    }
+    if (!profile.verified) {
+      window.location.href = "/creator/verification";
+      return;
+    }
     const [jobsResponse, submissionsResponse] = await Promise.all([
       supabase.from("creator_campaigns")
         .select("id,status,campaign_id,campaigns(name,goal,platform,payment_rate,payment_method,instructions,status,completion_reason,completed_at)")
