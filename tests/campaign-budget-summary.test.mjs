@@ -8,6 +8,7 @@ test("advertiser budget page reads campaign and payment ledgers without writing 
   assert.match(page,/from\("campaigns"\)/);
   assert.match(page,/from\("campaign_payments"\)/);
   assert.match(page,/confirmedStatuses = \["held", "released"\]/);
+  assert.match(page,/refundStatuses = \["held", "released", "refunded"\]/);
   assert.match(page,/committedStatuses = \["pending", "held", "released"\]/);
   assert.match(page,/platform_fee/);
   assert.match(page,/confirmed - platformFee - refunded - committed/);
