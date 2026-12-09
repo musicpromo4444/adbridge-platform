@@ -147,7 +147,7 @@ export default function Advertiser() {
       <div className="dashTop">
         <Link href="/" className="back">← AdBridge</Link>
         <span className="testBadge">ADVERTISER WORKSPACE</span>
-        <Link href="/creator" className="switch">Creator side →</Link><NotificationBell />
+        <NotificationBell />
       </div>
 
       <section className="dashHero">
