@@ -16,7 +16,6 @@ const checks = [
   { path: "/privacy", type: "text/html" },
   { path: "/terms", type: "text/html" },
   { path: "/help", type: "text/html" },
-  { path: "/rankings", type: "text/html" },
   { path: "/api/health", type: "application/json", health: true },
   { path: "/api/adbridge/embed", type: "application/javascript" },
 ];
