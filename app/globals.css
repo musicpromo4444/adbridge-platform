@@ -209,3 +209,14 @@
 
 /* Dashboard data errors should not look like success notices. */
 .dashboard .errorBox,.formPage .errorBox{margin-top:20px;padding:18px;border:1px solid #f0caca;background:#fff1f1;color:#8b2525;border-radius:14px;}
+
+
+/* Signup password visibility and confirmation fields. */
+.passwordField{margin-top:16px}
+.passwordField>label{display:block;margin-bottom:8px}
+.passwordInputWrap{position:relative;display:flex;align-items:center}
+.passwordInputWrap .textInput{width:100%;padding-right:54px}
+.passwordVisibility{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#64748b}
+.passwordVisibility:hover{background:#edf2ff;color:#315ee8}
+.passwordVisibility svg{width:20px;height:20px}
+.passwordHint{margin:8px 0 14px!important;font-size:13px;color:#64748b!important}
