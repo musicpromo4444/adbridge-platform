@@ -46,6 +46,11 @@ export default function Submit() {
         window.location.href = "/login";
         return;
       }
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles").select("role,verified").eq("id", user.id).maybeSingle();
+      if (profileError) { setError("We couldn't verify your Creator account. Refresh and try again."); return; }
+      if (profile?.role !== "creator") { window.location.href = profile?.role === "advertiser" ? "/advertiser" : "/"; return; }
+      if (!profile.verified) { window.location.href = "/creator/verification"; return; }
 
       if (retryMode) {
         const { data: submission, error: submissionError } = await supabase
