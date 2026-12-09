@@ -74,6 +74,22 @@ export default function Campaigns() {
       window.location.href = "/login";
       return;
     }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError) {
+      setError("We couldn't verify your advertiser account. Please refresh and try again.");
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    if (profile?.role !== "advertiser") {
+      window.location.href = profile?.role === "creator" ? "/creator" : "/";
+      return;
+    }
+
     const { data, error: queryError } = await supabase
       .from("campaigns")
       .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
