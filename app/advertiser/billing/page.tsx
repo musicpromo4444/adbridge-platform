@@ -30,6 +30,21 @@ export default function AdvertiserBilling() {
       setError("");
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) { window.location.href = "/login"; return; }
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profileError) {
+        setError("We couldn't verify your advertiser account. Please refresh and try again.");
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+      if (profile?.role !== "advertiser") {
+        window.location.href = profile?.role === "creator" ? "/creator" : "/";
+        return;
+      }
       const { data: ownedCampaigns, error: campaignError } = await supabase
         .from("campaigns")
         .select("id")
