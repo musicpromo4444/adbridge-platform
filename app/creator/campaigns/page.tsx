@@ -15,7 +15,13 @@ export default function Campaigns(){
  const[search,setSearch]=useState(""),[platform,setPlatform]=useState("All"),[formatFilter,setFormatFilter]=useState("All"),[tab,setTab]=useState<"available"|"joined"|"completed">("available");
  const[campaigns,setCampaigns]=useState<Campaign[]>([]),[accepted,setAccepted]=useState<AcceptedJob[]>([]),[formats,setFormats]=useState<Format[]>([]),[targets,setTargets]=useState<Target[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  useEffect(()=>{let mounted=true;async function load(){if(!supabase){setError("AdBridge database is not connected yet.");setLoading(false);return}
-  const{data:{user}}=await supabase.auth.getUser();const creatorId=user?.id||null;
+  const{data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user){window.location.href="/login";return}
+  const{data:profile,error:profileError}=await supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
+  if(profileError){setError("We couldn't verify your Creator account. Please refresh and try again.");setLoading(false);return}
+  if(profile?.role!=="creator"){window.location.href=profile?.role==="advertiser"?"/advertiser":"/";return}
+  if(!profile.verified){window.location.href="/creator/verification";return}
+  const creatorId=user.id;
   const[{data,error:queryError},acceptedResult,formatResult,targetResult]=await Promise.all([
    supabase.from("campaigns").select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,status,created_at").eq("status","active").order("created_at",{ascending:false}),
    creatorId?supabase.from("creator_campaigns").select("campaign_id,status").eq("creator_id",creatorId):Promise.resolve({data:[],error:null} as any),
