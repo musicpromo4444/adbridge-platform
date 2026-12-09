@@ -12,6 +12,15 @@ import { normalizeSocialPostUrl } from "@/lib/social-post-url.mjs";
 
 const platforms = ["TikTok", "Instagram Reels", "Instagram", "YouTube", "YouTube Shorts", "Facebook", "Facebook Reels", "X", "Snapchat"];
 
+function canonicalTrackingPlatform(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.startsWith("instagram")) return "instagram";
+  if (normalized.startsWith("youtube")) return "youtube";
+  if (normalized.startsWith("facebook")) return "facebook";
+  if (normalized === "twitter") return "x";
+  return normalized;
+}
+
 const first = <T,>(value: T | T[] | null | undefined): T | null =>
   Array.isArray(value) ? value[0] ?? null : value ?? null;
 
@@ -249,7 +258,7 @@ export default function Submit() {
     const { data: result, error: rpcError } = await supabase.rpc("submit_creator_campaign_work", {
       p_job_id: job,
       p_posted_url: normalizedPostUrl,
-      p_tracking_platform: platform.toLowerCase(),
+      p_tracking_platform: canonicalTrackingPlatform(platform),
       p_note: note.trim() || null,
       p_evidence: evidence.trim() || null,
     });
