@@ -5,7 +5,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   return [
     { url: base, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: new URL("/rankings", base).toString(), lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: new URL("/signup", base).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: new URL("/help", base).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: new URL("/integrations", base).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
