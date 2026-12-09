@@ -203,7 +203,7 @@ const { ads } = await response.json();
             <li>For native apps, also send <code>x-adbridge-app-id</code> matching the verified app identifier.</li>
             <li>Use a unique event ID for every event. Duplicate events are rejected; browser-only telemetry is not automatically payable.</li>
           </ol>
-          <p>Supported event types include impression, click, video_view, install and conversion. Only events that pass AdBridge's verification and fraud assessment can qualify for publisher earnings.</p>
+          <p>Supported event types include impression, click, video_view, install and conversion. Only events that pass AdBridge's verification and fraud assessment can qualify for Creator earnings.</p>
           <Link href="/creator/publishing/applications">View campaign application decisions →</Link>
         </div>
         <div className="infoBox">
