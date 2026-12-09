@@ -24,7 +24,7 @@ export default function CreatorPublishing(){
  async function load(){
   const db=supabase;if(!db){setError("AdBridge database is not connected.");setLoading(false);return}
   setLoading(true);setError("");
-  const{data:{user},error:authError}=await db.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile,error:profileError}=await db.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(profileError){setError("Your creator account could not be verified. Refresh and try again.");setLoading(false);return}if(!profile||!["creator","publisher"].includes(profile.role||"")){window.location.href="/";return}if(!profile.verified){window.location.href="/creator/verification";return}
+  const{data:{user},error:authError}=await db.auth.getUser();if(authError||!user){window.location.href="/login";return}const{data:profile,error:profileError}=await db.from("profiles").select("verified,role").eq("id",user.id).maybeSingle();if(profileError){setError("Your creator account could not be verified. Refresh and try again.");setLoading(false);return}if(!profile||profile.role!=="creator"){window.location.href=profile?.role==="advertiser"?"/advertiser":"/";return}if(!profile.verified){window.location.href="/creator/verification";return}
   const [c,t,f,p,a]=await Promise.all([
    db.from("campaigns").select("id,name,goal,platform,status").eq("status","active").order("created_at",{ascending:false}),
    db.from("campaign_platforms").select("campaign_id,platform").eq("enabled",true),
