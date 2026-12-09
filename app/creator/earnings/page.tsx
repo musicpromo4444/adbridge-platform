@@ -13,6 +13,10 @@ export default function Earnings(){
   if(!supabase){setMessage("AdBridge database is not connected.");setLoading(false);setRefreshing(false);return}
   if(initial)setLoading(true);else setRefreshing(true);setMessage("");
   const{data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){location.href="/login";return}
+  const{data:profile,error:profileError}=await supabase.from("profiles").select("role,verified").eq("id",user.id).maybeSingle();
+  if(profileError){setMessage("We couldn't verify your Creator account. Please refresh and try again.");setLoading(false);setRefreshing(false);return}
+  if(profile?.role!=="creator"){location.href=profile?.role==="advertiser"?"/advertiser":"/";return}
+  if(!profile.verified){location.href="/creator/verification";return}
   const[p,w,s,n]=await Promise.all([
    supabase.from("campaign_payments").select("id,amount,type,status,created_at,campaigns(name)").eq("creator_id",user.id).order("created_at",{ascending:false}),
    supabase.from("creator_withdrawals").select("id,amount,fee_amount,net_amount,status,created_at,paid_at,payment_reference").eq("creator_id",user.id).order("created_at",{ascending:false}),
