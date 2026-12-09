@@ -9,7 +9,9 @@ test("advertiser budget page reads campaign and payment ledgers without writing 
   assert.match(page,/from\("campaign_payments"\)/);
   assert.match(page,/confirmedStatuses = \["held", "released"\]/);
   assert.match(page,/committedStatuses = \["pending", "held", "released"\]/);
-  assert.match(page,/confirmed - refunded - committed/);
+  assert.match(page,/platform_fee/);
+  assert.match(page,/confirmed - platformFee - refunded - committed/);
+  assert.match(page,/PLATFORM COMMISSION/);
   assert.match(page,/Planned budget is not treated as funded money/i);
   assert.doesNotMatch(page,/from\("campaign_payments"\)\s*\.(insert|update|delete)/);
   assert.doesNotMatch(page,/from\("campaigns"\)\s*\.(insert|update|delete)/);
