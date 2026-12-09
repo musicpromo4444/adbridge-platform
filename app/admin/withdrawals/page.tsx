@@ -110,7 +110,7 @@ export default function Withdrawals(){
     <div className="choiceRow">
      <button className="secondary" onClick={()=>void loadAudit(r.id)}>Audit history</button>
      {r.status==="pending"&&<><button className="primary" disabled={!!busy} onClick={()=>void update(r.id,"approved")}>{busy===r.id?"Saving…":"Approve"}</button><button className="secondary" disabled={!!busy} onClick={()=>void update(r.id,"rejected")}>Reject</button></>}
-     {r.status==="approved"&&<button className="primary" disabled={!!busy} onClick={()=>void update(r.id,"paid")}>{busy===r.id?"Saving…":"Mark paid"}</button>}
+     {r.status==="approved"&&!(r.payout_details?.payout_method==="bank_transfer"&&r.payout_details?.country_code?.toUpperCase()==="NG"&&r.payout_details?.currency_code?.toUpperCase()==="NGN")&&<button className="primary" disabled={!!busy} onClick={()=>void update(r.id,"paid")}>{busy===r.id?"Saving…":"Mark paid"}</button>}
     </div>
     {selected===r.id&&<div className="infoBox"><b>STATUS AUDIT TRAIL</b>{events.length?events.map(ev=><p key={ev.id}>{ev.previous_status||"created"} → {ev.new_status} · Gross {money(ev.amount)} · Fee {money(ev.fee_amount)} · Net {money(ev.net_amount)} · {new Date(ev.created_at).toLocaleString()} · Actor: {ev.actor_id||"system"}{ev.payment_reference&&<><br/>Reference: {ev.payment_reference}</>}{ev.event_note&&<><br/>Note: {ev.event_note}</>}</p>):<small>No status changes have been recorded yet.</small>}</div>}
    </article>)}</div>:<div className="successBox">No {filter==="all"?"":filter+" "}withdrawal requests.</div>}
