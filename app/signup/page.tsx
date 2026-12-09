@@ -1,10 +1,88 @@
 "use client";
+
 import Link from "next/link";
 import {useState} from "react";
 import {supabase} from "@/lib/supabase";
 
+function PasswordField({id,label,value,onChange,visible,onToggle}:{
+ id:string;label:string;value:string;onChange:(value:string)=>void;visible:boolean;onToggle:()=>void;
+}){
+ return <div className="passwordField">
+  <label htmlFor={id}>{label}</label>
+  <div className="passwordInputWrap">
+   <input id={id} className="textInput" type={visible?"text":"password"} autoComplete="new-password" minLength={8} required value={value} onChange={e=>onChange(e.target.value)} />
+   <button type="button" className="passwordVisibility" onClick={onToggle} aria-label={visible?"Hide password":"Show password"} aria-pressed={visible} title={visible?"Hide password":"Show password"}>
+    {visible?<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.3-2.4 3.4M6.2 6.2C3.9 7.7 2.8 9.7 2.5 12c.5 1.5 2.2 4 5.5 5.5a10.5 10.5 0 004 1c1 0 1.9-.1 2.8-.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" fill="none" stroke="currentColor" strokeWidth="1.7"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" strokeWidth="1.7"/></svg>}
+   </button>
+  </div>
+ </div>;
+}
+
 export default function Signup(){
- const [role,setRole]=useState<"creator"|"advertiser">("creator"),[name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[done,setDone]=useState("");
- async function submit(e:React.FormEvent){e.preventDefault();if(!supabase)return setError("Database connection is not configured.");if(password.length<8)return setError("Use a password with at least 8 characters.");setBusy(true);setError("");const {data,error:e1}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{role,display_name:name.trim()}}});if(e1||!data.user){setError(e1?.message||"Account creation failed.");setBusy(false);return}if(data.session){const {error:e2}=await supabase.from("profiles").insert({id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false});if(e2){setError(e2.message);setBusy(false);return}try{localStorage.setItem("adbridge-user-id",data.user.id);if(role==="creator")localStorage.setItem("adbridge-creator-id",data.user.id)}catch{}window.location.href=role==="advertiser"?"/advertiser":"/creator/verification";return}setDone("Account created. Check your email to confirm it, then sign in.");setBusy(false)}
- return <main className="formPage"><div className="formCard"><span className="eyebrow">JOIN ADBRIDGE</span><h1>Create your <em>account.</em></h1><p>Choose Advertiser to launch campaigns or Creator to publish on social media and earn from website/app ad placements too.</p><div className="choices"><button type="button" className={role==="creator"?"selected":""} onClick={()=>setRole("creator")}>Creator</button><button type="button" className={role==="advertiser"?"selected":""} onClick={()=>setRole("advertiser")}>Advertiser</button></div><form onSubmit={submit}><label>Name / brand name</label><input className="textInput" required value={name} onChange={e=>setName(e.target.value)} /><label>Email</label><input className="textInput" type="email" required value={email} onChange={e=>setEmail(e.target.value)} /><label>Password</label><input className="textInput" type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} />{error&&<div className="successBox">{error}</div>}{done&&<div className="successBox">{done}</div>}<button className="primary fullButton" disabled={busy}>{busy?"Creating…":"Create account →"}</button></form><p>Already registered? <Link href="/login">Sign in</Link></p><Link className="secondary fullButton" href="/">← Back home</Link></div></main>
+ const [role,setRole]=useState<"creator"|"advertiser">("creator");
+ const [name,setName]=useState("");
+ const [email,setEmail]=useState("");
+ const [password,setPassword]=useState("");
+ const [confirmPassword,setConfirmPassword]=useState("");
+ const [showPassword,setShowPassword]=useState(false);
+ const [showConfirmPassword,setShowConfirmPassword]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [done,setDone]=useState("");
+
+ async function submit(e:React.FormEvent){
+  e.preventDefault();
+  if(!supabase){setError("Database connection is not configured.");return;}
+  if(password.length<8){setError("Your password must be at least 8 characters.");return;}
+  if(password!==confirmPassword){setError("Your passwords do not match. Please check both fields.");return;}
+  setBusy(true);setError("");setDone("");
+  const {data,error:signUpError}=await supabase.auth.signUp({
+   email:email.trim(),password,
+   options:{data:{role,display_name:name.trim()}}
+  });
+  if(signUpError||!data.user){
+   setError(signUpError?.message||"We couldn't create your account. Please try again.");
+   setBusy(false);return;
+  }
+  if(!data.session){
+   setError("Email confirmation is still enabled in Supabase. To create accounts without a verification link, turn off Confirm email in Supabase Authentication settings, then try again.");
+   setBusy(false);return;
+  }
+  const {error:profileError}=await supabase.from("profiles").upsert({
+   id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false
+  });
+  if(profileError){
+   setError("Your login was created, but we couldn't finish setting up your profile. Please contact support.");
+   setBusy(false);return;
+  }
+  try{
+   localStorage.setItem("adbridge-user-id",data.user.id);
+   if(role==="creator")localStorage.setItem("adbridge-creator-id",data.user.id);
+  }catch{}
+  window.location.href=role==="advertiser"?"/advertiser":"/creator/verification";
+ }
+
+ return <main className="formPage"><div className="formCard">
+  <span className="eyebrow">JOIN ADBRIDGE</span>
+  <h1>Create your <em>account.</em></h1>
+  <p>Choose Advertiser to launch campaigns or Creator to publish on social media and earn from website and app ad placements.</p>
+  <div className="choices">
+   <button type="button" className={role==="creator"?"selected":""} onClick={()=>setRole("creator")}>Creator</button>
+   <button type="button" className={role==="advertiser"?"selected":""} onClick={()=>setRole("advertiser")}>Advertiser</button>
+  </div>
+  <form onSubmit={submit}>
+   <label htmlFor="signup-name">Name / brand name</label>
+   <input id="signup-name" className="textInput" autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} />
+   <label htmlFor="signup-email">Email address</label>
+   <input id="signup-email" className="textInput" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} />
+   <PasswordField id="signup-password" label="Create password" value={password} onChange={setPassword} visible={showPassword} onToggle={()=>setShowPassword(v=>!v)} />
+   <PasswordField id="signup-confirm-password" label="Confirm password" value={confirmPassword} onChange={setConfirmPassword} visible={showConfirmPassword} onToggle={()=>setShowConfirmPassword(v=>!v)} />
+   <p className="passwordHint">Use at least 8 characters. You can tap the eye icon to check what you typed.</p>
+   {error&&<div className="errorBox" role="alert">{error}</div>}
+   {done&&<div className="successBox" role="status">{done}</div>}
+   <button className="primary fullButton" disabled={busy}>{busy?"Creating account…":"Create account →"}</button>
+  </form>
+  <p>Already have an account? <Link href="/login">Sign in</Link></p>
+  <Link className="secondary fullButton" href="/">← Back home</Link>
+ </div></main>;
 }
