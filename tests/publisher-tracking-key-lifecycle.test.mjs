@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/20261120005000_adbridge_publisher_tracking_key_lifecycle.sql");
 const creatorMigration = read("../supabase/migrations/20261129091500_allow_creator_tracking_key_management.sql");
+const latestCreatorMigration = read("../supabase/migrations/20261209213000_creator_only_website_app_tracking_key_management.sql");
 const endpoint = read("../supabase/functions/publisher-tracking-key/index.ts");
 const eventReceiver = read("../supabase/functions/track-ad-event/index.ts");
 const page = read("../app/creator/publishing/integration/page.tsx");
@@ -44,9 +45,9 @@ test("database key lifecycle functions use an empty search path and server-only 
   assert.doesNotMatch(migration, /grant execute on function (public|private)\.(rotate|revoke)_publisher_tracking_key[^;]*to (anon|authenticated)/i);
 });
 
-test("Edge Function authenticates publisher owner before any key action", () => {
+test("Edge Function authenticates Creator owner before any key action", () => {
   assert.match(endpoint, /auth\.auth\.getUser\(bearer\)/);
-  assert.match(endpoint, /\["creator", "publisher"\]\.includes\(profile\?\.role \|\| ""\)/);
+  assert.match(endpoint, /profile\?\.role !== "creator"/);
   assert.match(endpoint, /property\.publisher_id !== actorId/);
   assert.match(endpoint, /\["status", "rotate", "revoke"\]/);
   assert.match(endpoint, /if \(property\.verified !== true\)/);
