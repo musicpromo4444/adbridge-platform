@@ -48,7 +48,7 @@ export default function Signup(){
    setError("Email confirmation is still enabled in Supabase. To create accounts without a verification link, turn off Confirm email in Supabase Authentication settings, then try again.");
    setBusy(false);return;
   }
-  const {error:profileError}=await supabase.from("profiles").upsert({
+  const {error:profileError}=await supabase.from("profiles").insert({
    id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false
   });
   if(profileError){
