@@ -81,6 +81,30 @@ export default function AdvertiserWallet() {
     void load(true);
   }, [load]);
 
+  useEffect(() => {
+    let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+    let disposed = false;
+    async function connect() {
+      if (!supabase) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || disposed) return;
+      channel = supabase
+        .channel(`advertiser-wallet-${user.id}`)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "advertiser_wallet_transactions",
+          filter: `advertiser_id=eq.${user.id}`
+        }, () => { void load(false); })
+        .subscribe();
+    }
+    void connect();
+    return () => {
+      disposed = true;
+      if (channel && supabase) void supabase.removeChannel(channel);
+    };
+  }, [load]);
+
   return (
     <main className="formPage">
       <Link href="/advertiser" className="back">← Advertiser Dashboard</Link>
