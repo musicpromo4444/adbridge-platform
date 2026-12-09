@@ -1,10 +1,10 @@
-# AdBridge publisher event signing
+# AdBridge creator event signing
 
-Website and app publishers can submit impression, click, video-view, install, and conversion events through the `track-ad-event` Supabase Edge Function.
+Website and app Creators can submit impression, click, video-view, install, and conversion events through the `track-ad-event` Supabase Edge Function.
 
 ## 1. Issue a property key
 
-An authenticated owner of an already verified publisher property calls:
+An authenticated owner of an already verified Creator property calls:
 
 `POST /functions/v1/publisher-tracking-key`
 
@@ -14,9 +14,9 @@ with their Supabase user access token and JSON body:
 { "property_id": "YOUR_VERIFIED_PROPERTY_UUID" }
 ```
 
-The function returns a per-property `tracking_secret` once. Store it only in the publisher's server environment. Never put it in browser JavaScript or a public mobile application bundle. Calling the key endpoint again rotates the key and invalidates the previous one.
+The function returns a per-property `tracking_secret` once. Store it only in the Creator's server environment. Never put it in browser JavaScript or a public mobile application bundle. Calling the key endpoint again rotates the key and invalidates the previous one.
 
-## 2. Sign each event on the publisher server
+## 2. Sign each event on the Creator server
 
 Build the exact JSON body, then sign the timestamp and exact raw body:
 
@@ -48,11 +48,11 @@ Example event body:
 
 For a video-view event, include `playback_started`, `watch_seconds`, `heartbeat_count`, and `page_visible`. For installs/conversions include a server-generated `receipt_id`.
 
-The signature must be generated on the publisher's server. AdBridge never trusts a client-supplied `server_verified` field. It sets the trusted flag only after validating the per-property HMAC, a five-minute timestamp window, the verified property/placement association, and event evidence.
+The signature must be generated on the Creator's server. AdBridge never trusts a client-supplied `server_verified` field. It sets the trusted flag only after validating the per-property HMAC, a five-minute timestamp window, the verified property/placement association, and event evidence.
 
 ### Node.js server example
 
-Keep `ADBRIDGE_TRACKING_SECRET` in the publisher server's private environment. Serialize the event once and sign that exact string; do not parse and re-serialize it between signing and sending.
+Keep `ADBRIDGE_TRACKING_SECRET` in the Creator server's private environment. Serialize the event once and sign that exact string; do not parse and re-serialize it between signing and sending.
 
 ```js
 import { createHmac, randomUUID } from "node:crypto";
@@ -102,12 +102,12 @@ For native apps, add `x-adbridge-app-id` with the exact verified app identifier.
 - Website origins and native app identifiers are checked.
 - IP and visitor velocity are scored; high-volume IP traffic is rate-limited.
 - Client-only telemetry remains unverified and cannot become payable.
-- Suspicious events create fraud flags and hold related publisher earnings.
+- Suspicious events create fraud flags and hold related Creator earnings.
 
 
 ## Key lifecycle status and revocation
 
-Use the authenticated publisher tracking-key Edge Function with the selected verified property.
+Use the authenticated Creator tracking-key Edge Function with the selected verified property.
 
 Status request:
 
@@ -127,4 +127,4 @@ Revoke request:
 {"action":"revoke","property_id":"YOUR_PROPERTY_UUID"}
 ```
 
-A rotation returns the new `tracking_secret` once with `shown_once: true`. Store it in the publisher's server-side secret manager immediately. Status and revoke responses never return `secret_value`. Every issue, rotation, and revocation creates a private audit record; revoked keys are rejected by the event receiver.
+A rotation returns the new `tracking_secret` once with `shown_once: true`. Store it in the Creator's server-side secret manager immediately. Status and revoke responses never return `secret_value`. Every issue, rotation, and revocation creates a private audit record; revoked keys are rejected by the event receiver.
