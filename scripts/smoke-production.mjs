@@ -25,13 +25,20 @@ for (const check of checks) {
   const url = base + check.path;
   try {
     const response = await fetch(url, {
-      redirect: "follow",
+      // Do not follow redirects: Vercel SSO can return a 200 HTML login page
+      // that would otherwise look like a healthy public route.
+      redirect: "manual",
       signal: AbortSignal.timeout(12000),
       headers: { "user-agent": "AdBridge-production-smoke/1.0" },
     });
     const contentType = response.headers.get("content-type") || "";
     let reason = "";
-    if (!response.ok) reason = "HTTP " + response.status;
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location") || "";
+      let destination = "unknown destination";
+      try { destination = new URL(location, url).hostname; } catch {}
+      reason = "unexpected redirect (" + response.status + ") to " + destination;
+    } else if (!response.ok) reason = "HTTP " + response.status;
     else if (!contentType.includes(check.type)) reason = "unexpected content-type: " + contentType;
     if (!reason && check.health) {
       const body = await response.json();
