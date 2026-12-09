@@ -99,7 +99,7 @@ export default function CreatorDashboard() {
   }),[jobs,applications,properties]);
   const statusLabel=(s:string)=>s.replaceAll("_"," ");
   return <main className="dashboard creatorDash">
-    <div className="dashTop"><Link href="/" className="back">← AdBridge</Link><span className="testBadge">CREATOR WORKSPACE</span><Link href="/advertiser" className="switch">Advertiser side →</Link><NotificationBell /></div>
+    <div className="dashTop"><Link href="/" className="back">← AdBridge</Link><span className="testBadge">CREATOR WORKSPACE</span><NotificationBell /></div>
     <section className="dashHero"><div><span className="eyebrow">YOUR ADBRIDGE WORKSPACE</span><h1>Find opportunities.<br/><em>Deliver. Earn.</em></h1><p>Choose how you want to participate: promote campaigns on social media, or register your website/app for placements. Both options stay inside your single Creator account.</p></div><div className="choiceRow"><button className="secondary" type="button" onClick={()=>void load()} disabled={loading||refreshing}>{refreshing?"Refreshing…":"Refresh dashboard"}</button><Link className="primary" href="/creator/campaigns">Browse creator campaigns ↗</Link><Link className="secondary" href="/creator/publishing">Website / app owner path ↗</Link></div></section>
     {error&&<div className="errorBox" role="alert">{error}</div>}
     <section className="statsGrid" aria-label="Dashboard overview">
