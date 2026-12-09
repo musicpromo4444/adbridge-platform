@@ -75,15 +75,15 @@ Deno.serve(async (req: Request) => {
   const actorId = userData.user.id;
   const { data: profile, error: profileError } = await db
     .from("profiles").select("role").eq("id", actorId).maybeSingle();
-  if (profileError) return json({ error: "Publisher access could not be checked" }, 503);
-  if (!["creator", "publisher"].includes(profile?.role || "")) return json({ error: "Creator account access is required" }, 403);
+  if (profileError) return json({ error: "Creator access could not be checked" }, 503);
+  if (profile?.role !== "creator") return json({ error: "Creator account access is required" }, 403);
 
   const { data: property, error: propertyError } = await db
     .from("publisher_properties").select("id,publisher_id,verified")
     .eq("id", propertyId).maybeSingle();
-  if (propertyError) return json({ error: "Publisher property could not be checked" }, 503);
+  if (propertyError) return json({ error: "Creator property could not be checked" }, 503);
   if (!property) return json({ error: "Publisher property not found" }, 404);
-  if (property.publisher_id !== actorId) return json({ error: "You do not own this publisher property" }, 403);
+  if (property.publisher_id !== actorId) return json({ error: "You do not own this website or app property" }, 403);
 
   if (action === "status") {
     const { data: record, error: statusError } = await db
