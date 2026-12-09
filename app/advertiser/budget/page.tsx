@@ -10,6 +10,7 @@ type BudgetRow = { campaign: Campaign; confirmed: number; platformFee: number; r
 
 const money = (n: number) => "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const confirmedStatuses = ["held", "released"];
+const refundStatuses = ["held", "released", "refunded"];
 const committedStatuses = ["pending", "held", "released"];
 
 export default function AdvertiserBudget() {
@@ -59,7 +60,7 @@ export default function AdvertiserBudget() {
         const own = ledger.filter(p => p.campaign_id === c.id);
         const confirmed = own.filter(p => p.type === "funding" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const platformFee = own.filter(p => p.type === "platform_fee" && committedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
-        const refunded = own.filter(p => p.type === "refund" && confirmedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
+        const refunded = own.filter(p => p.type === "refund" && refundStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         const committed = own.filter(p => p.type === "creator_payment" && committedStatuses.includes(p.status)).reduce((n,p) => n + Number(p.amount || 0), 0);
         return { campaign: c, confirmed, platformFee, refunded, committed, remaining: Math.max(0, confirmed - platformFee - refunded - committed) };
       }));
