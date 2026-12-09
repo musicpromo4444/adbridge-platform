@@ -292,7 +292,7 @@ export default function Campaigns() {
         {!loading && !error && filtered.length === 0 && (
           <div className="notificationEmpty">
             <h2>{campaigns.length ? "No campaigns match this filter" : "No campaigns yet"}</h2>
-            <p>{campaigns.length ? "Try another status or search term." : "Create your first campaign to start working with AdBridge creators and publishers."}</p>
+            <p>{campaigns.length ? "Try another status or search term." : "Create your first campaign to start working with AdBridge creators."}</p>
             {!campaigns.length && <Link href="/advertiser/new">Create a campaign →</Link>}
           </div>
         )}
