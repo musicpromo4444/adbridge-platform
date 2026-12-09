@@ -22,7 +22,8 @@ test("rotation validates verified ownership and serializes key versions", () => 
   assert.match(migration, /v_property\.publisher_id <> p_actor_id/i);
   assert.match(migration, /v_property\.verified is not true/i);
   assert.match(migration, /p\.role = 'publisher'/i);
-  assert.match(creatorMigration, /p\.role in \(''creator'',''publisher''\)/i);
+  assert.match(latestCreatorMigration, /p\.role = ''creator''/i);
+  assert.doesNotMatch(latestCreatorMigration, /creator'',''publisher/i);
   assert.match(creatorMigration, /pg_get_functiondef/);
   assert.match(migration, /for update/i);
   assert.match(migration, /v_version := coalesce\(v_existing\.key_version, 1\) \+ 1/i);
