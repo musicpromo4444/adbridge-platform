@@ -14,13 +14,21 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
 
-  const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
+  const authorization = req.headers.get("Authorization") || "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7).trim()
+    : "";
   if (!bearer) return json({ error: "Authentication required" }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return json({ error: "Server credentials are not configured" }, 503);
+  if (!url || !anonKey || !serviceKey) return json({ error: "Server credentials are not configured" }, 503);
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const userDb = createClient(url, anonKey, {
+    global: { headers: { Authorization: "Bearer " + bearer } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data: authData, error: authError } = await db.auth.getUser(bearer);
   if (authError || !authData.user) return json({ error: "Authentication failed" }, 401);
 
@@ -40,23 +48,17 @@ Deno.serve(async (req: Request) => {
   const campaign = Array.isArray(submission.campaigns) ? submission.campaigns[0] : submission.campaigns;
   const { data: actor } = await db.from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
   const isAdmin = actor?.role === "admin";
-  if (!isAdmin && campaign?.advertiser_id !== authData.user.id) {
+  if (!isAdmin && (actor?.role !== "advertiser" || campaign?.advertiser_id !== authData.user.id)) {
     return json({ error: "You do not own this campaign" }, 403);
   }
   if (submission.status !== "waiting") return json({ error: "This submission is no longer waiting for review" }, 409);
 
   if (status === "changes_requested") {
-    const now = new Date().toISOString();
-    const { error: updateError } = await db.from("submissions")
-      .update({ status: "changes_requested", reviewed_at: now })
-      .eq("id", submissionId).eq("status", "waiting");
-    if (updateError) return json({ error: "Could not request changes.", details: updateError.message }, 500);
-    if (submission.creator_campaign_id) {
-      const { error: jobError } = await db.from("creator_campaigns")
-        .update({ status: "changes_requested" }).eq("id", submission.creator_campaign_id);
-      if (jobError) return json({ error: "Submission updated, but campaign job status failed.", details: jobError.message }, 500);
-    }
-    return json({ success: true, status: "changes_requested" });
+    const { data, error } = await userDb.rpc("advertiser_request_submission_changes", {
+      p_submission_id: submissionId,
+    });
+    if (error) return json({ error: error.message }, 409);
+    return json({ success: true, status: "changes_requested", result: data });
   }
 
   if (["cpm", "views", "cpc", "link_traffic", "cpi", "cpa"].includes(String(campaign?.payment_method || "").toLowerCase())) {
