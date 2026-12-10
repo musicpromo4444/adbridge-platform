@@ -102,6 +102,7 @@ export default function Details() {
     if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one compatible delivery format."); return; }
     if (selectedFormats.some(format => !compatibleFormatIds(selectedPlatforms).includes(format))) { setError("One or more selected formats do not match your chosen platforms. Review the delivery formats and try again."); return; }
     if (!name.trim() || !instructions.trim()) { setError("Add a campaign name and clear partner instructions."); return; }
+    if (!destination.trim() || !/^https?:\/\//i.test(destination.trim())) { setError("Add a valid website or app destination URL for creators to promote."); return; }
     setError("");
     setUploading(true);
     const uploadedPaths: string[] = [];
@@ -184,7 +185,7 @@ export default function Details() {
 
         <label>Website / app destination URL</label>
         <input className="textInput" value={destination} onChange={e => setDestination(e.target.value)} placeholder="https://example.com" />
-        <p className="fieldHint">Required if you choose CPC, link traffic, CPI or CPA. Optional for creator-post and placement campaigns.</p>
+        <p className="fieldHint">Required for every campaign. Add the website, app or landing-page URL creators should promote.</p>
 
         {error && <div className="errorBox" role="alert">{error}</div>}
         <button type="button" className="primary" disabled={uploading || !selectedPlatforms.length || !selectedFormats.length} onClick={continueToPayment}>
