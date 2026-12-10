@@ -32,6 +32,7 @@ type Campaign = {
 
 const money = (value: number | null) => "₦" + Number(value || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const pretty = (value: string | null | undefined) => (value || "Not specified").replaceAll("_", " ");
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const statuses = [
   ["all", "All campaigns"],
   ["draft", "Draft"],
@@ -259,7 +260,7 @@ export default function Campaigns() {
                   </div>
                   <h3>{c.name}</h3>
                   {c.status === "completed" && <div className="infoBox"><b>Campaign delivery completed</b><p>{completionReasonLabel(c.completion_reason)}</p>{c.completed_at && <small>{new Date(c.completed_at).toLocaleString()}</small>}</div>}
-                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"}</p>
+                  <p>{pretty(c.goal)} · {c.platform || "Multiple platforms"} · Target country: {c.target_country ? countryNames.of(c.target_country) || c.target_country : "International"}</p>
                   <p>{pretty(c.payment_method)} · {money(c.payment_rate)} per result</p>
                   <div className="statsGrid">
                     <div><b>GROSS BUDGET</b><strong>{money(c.max_budget)}</strong></div>
