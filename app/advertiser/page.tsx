@@ -30,7 +30,8 @@ type WalletSummary = { balance:number; credits_total:number; debits_total:number
 const money = (value: number) =>
   "₦" + value.toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const readable = (value: string) => value.replaceAll("_", " ");
-const countryName = (code: string | null) => ({NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",UG:"Uganda",TZ:"Tanzania",RW:"Rwanda",EG:"Egypt",MA:"Morocco",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",AE:"United Arab Emirates",IN:"India",DE:"Germany",FR:"France",BR:"Brazil"} as Record<string,string>)[code || ""] || "International";
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const countryName = (code: string | null) => code ? countryNames.of(code) || code : "International";
 
 export default function Advertiser() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -254,7 +255,7 @@ export default function Advertiser() {
           <Link href="/advertiser/wallet"><b>◉</b><span>Advertiser wallet</span><small>Eligible campaign surplus and wallet ledger</small></Link>
           <Link href="/advertiser/budget"><b>↗</b><span>Budget control</span><small>Confirmed funds, committed payouts and remaining balance</small></Link>
           <Link href="/notifications"><b>◉</b><span>Notifications</span><small>Campaign funding, delivery and review updates</small></Link>
-          <Link href="/integrations"><b>↔</b><span>Integration hub</span><small>Tracking and publisher integrations</small></Link>
+          <Link href="/integrations"><b>↔</b><span>Integration hub</span><small>Tracking and creator website/app integrations</small></Link>
         </div>
       </section>
     </main>
