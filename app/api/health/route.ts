@@ -34,7 +34,10 @@ export async function GET() {
       signal: AbortSignal.timeout(6000),
       cache: "no-store",
     });
-    databaseStatus = response.ok ? "reachable" : "unreachable";
+    // Any HTTP response proves the Supabase API is reachable. A 4xx response can
+    // reflect API-key or RLS policy behavior and must not be mistaken for an
+    // unavailable database; only server-side failures indicate dependency loss.
+    databaseStatus = response.status < 500 ? "reachable" : "unreachable";
   } catch {
     databaseStatus = "unreachable";
   }
