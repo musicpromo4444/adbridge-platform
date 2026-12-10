@@ -1,6 +1,6 @@
 # AdBridge
 
-AdBridge is a performance advertising marketplace connecting advertisers with social creators and website/app publishers. The application is built with Next.js and Supabase.
+AdBridge is a performance advertising marketplace connecting advertisers with creators. There are two account types: Advertisers, who create and fund campaigns, and Creators, who earn by publishing approved campaign work on social media or by registering websites/apps they own. Website/app inventory is a Creator participation path, not a separate account type. The application is built with Next.js and Supabase.
 
 ## Core workflows
 
@@ -93,11 +93,11 @@ Use **Admin → Launch readiness** to review database structure and the presence
 
 At minimum, verify:
 
-1. Account registration, email confirmation, login and password recovery.
+1. Advertiser and Creator account registration, login and password recovery.
 2. Advertiser campaign creation, asset upload, Paystack checkout and webhook confirmation.
 3. Creator campaign acceptance, work submission, review and notification.
 4. Social OAuth and verified metric retrieval for each provider enabled in production.
-5. Publisher property verification, campaign approval, ad serving and signed event ingestion.
+5. Creator website/app property verification, campaign approval, ad serving and signed event ingestion.
 6. Fraud holds, financial reconciliation, withdrawal review and payout records.
 7. Public rankings and privacy/terms pages.
 
