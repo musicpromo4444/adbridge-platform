@@ -148,7 +148,7 @@ export default function Details() {
         <label>Campaign name</label>
         <input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Summer product launch" />
         <label>Target country</label>
-        <p className="fieldHint">Choose the country where you want this campaign delivered. This is saved with the campaign.</p>
+        <p className="fieldHint">For social creator-work campaigns, this matches creators in that country. For website and app performance campaigns, it targets the audience country for geo-verified delivery.</p>
         <select className="textInput" value={targetCountry} onChange={e => setTargetCountry(e.target.value)}>
           {countries.map(code => <option key={code} value={code}>{countryNames.of(code) || code}</option>)}
         </select>
