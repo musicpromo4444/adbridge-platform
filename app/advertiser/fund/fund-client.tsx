@@ -60,6 +60,10 @@ export default function Fund() {
   const [verificationCommission, setVerificationCommission] = useState<number | null>(null);
   const [verificationNetDelivery, setVerificationNetDelivery] = useState<number | null>(null);
   const [fundingQuote, setFundingQuote] = useState<FundingQuote | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [walletLoading, setWalletLoading] = useState(true);
+  const [walletPaying, setWalletPaying] = useState(false);
+  const [walletFunded, setWalletFunded] = useState(false);
 
   const goal = p.get("goal") || "video";
   const targetCountry = p.get("targetCountry") || "NG";
@@ -81,6 +85,19 @@ export default function Fund() {
   const numericRate = Number(rate);
   const numericBudget = Number(budget);
   const numericResults = Number(results.replaceAll(",", ""));
+
+  useEffect(() => {
+    let active = true;
+    async function loadWallet() {
+      if (!supabase) { setWalletLoading(false); return; }
+      const { data, error: walletError } = await supabase.rpc("get_my_advertiser_wallet_summary");
+      if (!active) return;
+      if (!walletError) setWalletBalance(Number(data?.balance || 0));
+      setWalletLoading(false);
+    }
+    void loadWallet();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!existingDraftMode) return;
@@ -179,17 +196,13 @@ export default function Fund() {
     if (!Number.isFinite(numericBudget) || numericBudget <= 0) { setError("Enter a maximum campaign budget greater than zero."); return; }
     if (!Number.isInteger(numericResults) || numericResults <= 0) { setError("Enter a whole-number target result greater than zero."); return; }
     if (numericBudget < numericRate && method !== "cpm") { setError("The maximum budget should be at least as large as the agreed rate or fee."); return; }
-    if (["cpc", "link_traffic", "cpi", "cpa"].includes(method)) {
-      try {
-        const url = new URL(destination);
-        if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid protocol");
-      } catch {
-        setError("Add a valid https:// or http:// destination URL for this payment model.");
-        return;
-      }
+    if (!destination.trim() || !/^https?:\/\//i.test(destination.trim())) {
+      setError("Add a valid website, app or landing-page destination URL for creators to promote.");
+      return;
     }
 
     const uploadedPaths = assetPaths.split(",").map(path => path.trim()).filter(Boolean);
+    if (!uploadedPaths.length) { setError("Upload at least one campaign image, video or PDF before funding."); return; }
     if (uploadedPaths.length > 5 || uploadedPaths.some(path =>
       !path.startsWith(user.id + "/") || path.includes("..") || path.startsWith("/")
     )) {
@@ -276,6 +289,65 @@ export default function Fund() {
     setPaying(false);
   }
 
+  async function payWithWallet() {
+    if (!supabase || !campaignId) return;
+    setWalletPaying(true);
+    setError("");
+    if (!fundingQuote) {
+      const { data, error: invokeError } = await supabase.functions.invoke("start-campaign-payment", {
+        body: { campaign_id: campaignId, preview: true }
+      });
+      if (invokeError || data?.error) {
+        setError(data?.error || invokeError?.message || "Funding terms could not be calculated.");
+        setWalletPaying(false);
+        return;
+      }
+      setFundingQuote({
+        gross_amount: Number(data.gross_amount),
+        platform_commission_rate: Number(data.platform_commission_rate),
+        platform_fee_amount: Number(data.platform_fee_amount),
+        net_delivery_budget: Number(data.net_delivery_budget)
+      });
+      setWalletPaying(false);
+      return;
+    }
+    const { data, error: walletError } = await supabase.rpc("pay_campaign_from_wallet", {
+      p_campaign_id: campaignId,
+      p_expected_quote: fundingQuote
+    });
+    if (walletError || data?.error) {
+      setError(data?.error || walletError?.message || "Wallet payment could not be completed.");
+      setWalletPaying(false);
+      return;
+    }
+    if (data?.terms_changed) {
+      setFundingQuote({
+        gross_amount: Number(data.gross_amount),
+        platform_commission_rate: Number(data.platform_commission_rate),
+        platform_fee_amount: Number(data.platform_fee_amount),
+        net_delivery_budget: Number(data.net_delivery_budget)
+      });
+      setError("Funding terms changed. Review the updated commission and delivery budget before confirming.");
+      setWalletPaying(false);
+      return;
+    }
+    if (data?.insufficient_balance) {
+      setWalletBalance(Number(data.wallet_balance));
+      setError("Your wallet has ₦" + Number(data.wallet_balance).toLocaleString("en-NG") + " available, but this campaign needs ₦" + Number(data.required_amount).toLocaleString("en-NG") + ". Use Paystack or add wallet credit first.");
+      setWalletPaying(false);
+      return;
+    }
+    if (data?.ok) {
+      setWalletBalance(Number(data.wallet_balance));
+      setWalletFunded(true);
+      setSaved(true);
+      setWalletPaying(false);
+      return;
+    }
+    setError("Wallet payment could not be confirmed. Refresh your wallet and campaign status before trying again.");
+    setWalletPaying(false);
+  }
+
   if (verifyMode) {
     return (
       <main className="formPage">
@@ -329,13 +401,16 @@ export default function Fund() {
           <span>Target results: {displayResults.toLocaleString("en-NG")}</span>
           {displayDestination && <span>Destination: {displayDestination}</span>}
         </div>
-        {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross Paystack payment: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
-        <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge independently verifies a successful Paystack transaction and the exact campaign payment record.</p></div>
+        {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross campaign funding: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
+        <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge confirms the selected payment source and records the exact funding transaction.</p></div>
         {error && <div className="errorBox" role="alert">{error}</div>}
         {!saved && existingDraftMode ? <div className={error ? "errorBox" : "successBox"} role="status">{error || (existingDraftLoading ? "Loading your saved campaign draft…" : "This draft could not be resumed. Return to campaign management and try again.")}{!existingDraftLoading&&<p><Link className="secondary" href={"/advertiser/campaigns/"+campaignIdFromUrl+"/edit"}>Open draft editor →</Link></p>}</div> : !saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
           <div className="successBox"><b>Draft saved.</b><br />Your campaign has been created but is not funded or live yet.</div>
-          <button className="primary fullButton" disabled={paying} onClick={pay}>{paying ? "Calculating funding terms…" : fundingQuote ? "Confirm and pay ₦" + fundingQuote.gross_amount.toLocaleString("en-NG") + " with Paystack →" : "Review funding breakdown →"}</button>
-          <Link className="secondary fullButton" href="/advertiser">Keep as draft</Link>
+          {walletFunded ? <div className="successBox"><b>Campaign funded from your advertiser wallet.</b><p>Wallet debit: ₦{fundingQuote?.gross_amount.toLocaleString("en-NG")||"—"}. Your campaign is now awaiting AdBridge review and activation.</p><Link className="primary fullButton" href={"/advertiser/results?campaign="+encodeURIComponent(campaignId)}>View campaign →</Link></div> : <>
+            <button className="primary fullButton" disabled={paying||walletPaying} onClick={pay}>{paying ? "Calculating funding terms…" : fundingQuote ? "Confirm and pay ₦" + fundingQuote.gross_amount.toLocaleString("en-NG") + " with Paystack →" : "Review funding breakdown →"}</button>
+            <div className="infoBox"><b>Pay from advertiser wallet</b><p>Available wallet balance: {walletLoading?"Loading…":walletBalance===null?"Unavailable":"₦"+walletBalance.toLocaleString("en-NG")}</p><p>Use credits from campaign surplus and refunds to fund this campaign.</p><button type="button" className="secondary fullButton" disabled={walletLoading||walletBalance===null||walletPaying||paying||(fundingQuote!==null&&walletBalance<fundingQuote.gross_amount)} onClick={payWithWallet}>{walletPaying?"Processing wallet payment…":fundingQuote?"Pay ₦"+fundingQuote.gross_amount.toLocaleString("en-NG")+" from wallet →":"Review wallet payment →"}</button>{fundingQuote&&walletBalance!==null&&walletBalance<fundingQuote.gross_amount&&<p>Your wallet needs another ₦{(fundingQuote.gross_amount-walletBalance).toLocaleString("en-NG")} to fund this campaign.</p>}</div>
+            <Link className="secondary fullButton" href="/advertiser">Keep as draft</Link>
+          </>}
         </>}
       </div>
     </main>
