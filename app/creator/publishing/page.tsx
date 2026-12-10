@@ -41,7 +41,7 @@ export default function CreatorPublishing(){
   ]);
   if(c.error||t.error||f.error||p.error||a.error||d.error)setError("Some dashboard data could not load. Refresh to retry.");
   setCampaigns(c.data??[]);setTargets(t.data??[]);setAllFormats(f.data??[]);setProperties((p.data??[]) as Property[]);setApplications((a.data??[]) as Application[]);setDestinations(d.data??[]);
-  const eligible=(c.data||[]).filter(item=>["cpm","cpc","cpi","cpa","link_traffic"].includes(String(item.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(item.id,t.data||[],f.data||[]));if(eligible.length&&!eligible.some(item=>item.id===campaignId))setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
+  const eligible=(c.data||[]).filter(item=>["cpm","views","cpc","cpi","cpa","link_traffic","actions"].includes(String(item.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(item.id,t.data||[],f.data||[]));if(eligible.length&&!eligible.some(item=>item.id===campaignId))setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
  }
  useEffect(()=>{void load()},[]);
  useEffect(()=>{
