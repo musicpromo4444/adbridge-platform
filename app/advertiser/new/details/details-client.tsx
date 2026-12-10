@@ -54,7 +54,7 @@ export default function Details() {
     const ios = all || platformIds.includes("ios_app");
     return formats.filter(([id]) =>
       (id.startsWith("social_") && social) ||
-      ((id === "web" && platformIds.includes("website")) || (id.startsWith("web_") && id !== "web_app" && web)) ||
+      ((id === "web" && (all || platformIds.includes("website"))) || (id.startsWith("web_") && id !== "web_app" && web)) ||
       (id === "web_app" && platformIds.includes("web_app")) ||
       (id === "android_app" && android) ||
       (id === "ios_app" && ios) ||
