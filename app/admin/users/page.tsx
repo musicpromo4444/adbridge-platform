@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";import {useEffect,useMemo,useState} from "react";import {supabase} from "@/lib/supabase";
 export default function Users(){const [users,setUsers]=useState<any[]>([]),[filter,setFilter]=useState("all"),[query,setQuery]=useState(""),[loading,setLoading]=useState(true),[selected,setSelected]=useState<any|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
-async function load(){if(!supabase){setError("Database connection is not ready.");setLoading(false);return}setLoading(true);setError("");const {data,error:e}=await supabase.from("profiles").select("id,display_name,email,role,platform,verified,created_at").order("created_at",{ascending:false});if(e){setError("Could not load users. Refresh to retry.");setLoading(false);return}setUsers(data||[]);setLoading(false)}
+async function load(){if(!supabase){setError("Database connection is not ready.");setLoading(false);return}setLoading(true);setError("");const {data,error:e}=await supabase.rpc("admin_list_users");if(e){setError("Could not load users. Refresh to retry.");setLoading(false);return}setUsers(data||[]);setLoading(false)}
 useEffect(()=>{load()},[]);
 const creators=users.filter(x=>x.role==="creator").length,advertisers=users.filter(x=>x.role==="advertiser").length,verified=users.filter(x=>x.role==="creator"&&x.verified).length;
 const filtered=useMemo(()=>users.filter(u=>(filter==="all"||u.role===filter)&&((u.display_name||"").toLowerCase().includes(query.toLowerCase())||(u.email||"").toLowerCase().includes(query.toLowerCase())||(u.platform||"").toLowerCase().includes(query.toLowerCase())||u.id.includes(query))),[users,filter,query]);
