@@ -169,11 +169,6 @@ export default function Fund() {
       .eq("advertiser_id", user.id);
     if (targetingError) {
       setCampaignId(data.campaign_id);
-      setError("Your campaign draft was created, but its target country could not be saved. Please keep this draft and contact support before funding it.");
-      setSaving(false);
-      return;
-    }
-    setCampaignId(data.campaign_id);
     setSaved(true);
     setSaving(false);
   }
