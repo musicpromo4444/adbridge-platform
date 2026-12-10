@@ -33,6 +33,8 @@ export default function Submit() {
   const [evidence, setEvidence] = useState("");
   const [note, setNote] = useState("");
   const [platform, setPlatform] = useState("TikTok");
+  const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([]);
+  const [platformsLoading, setPlatformsLoading] = useState(true);
   const [sent, setSent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -64,7 +66,7 @@ export default function Submit() {
       if (retryMode) {
         const { data: submission, error: submissionError } = await supabase
           .from("submissions")
-          .select("id,status,campaigns(payment_method)")
+          .select("id,status,tracking_platform,campaigns(payment_method)")
           .eq("id", retrySubmissionId)
           .eq("creator_id", user.id)
           .maybeSingle();
@@ -74,6 +76,10 @@ export default function Submit() {
           return;
         }
         setSavedSubmissionId(submission.id);
+        const savedPlatform = platforms.find(value => canonicalTrackingPlatform(value) === submission.tracking_platform);
+        if (savedPlatform) setPlatform(savedPlatform);
+        setAvailablePlatforms(savedPlatform ? [savedPlatform] : []);
+        setPlatformsLoading(false);
         const campaign = first(submission.campaigns);
         const paymentMethod = String(campaign?.payment_method || "");
         setMethod(paymentMethod);
@@ -116,12 +122,25 @@ export default function Submit() {
         .eq("creator_id", user.id)
         .maybeSingle();
       if (!creatorJob) return;
-      const { data: campaign } = await supabase
-        .from("campaigns")
-        .select("payment_method")
-        .eq("id", creatorJob.campaign_id)
-        .maybeSingle();
-      if (active && campaign) setMethod(String(campaign.payment_method || ""));
+      const [campaignResult, targetResult] = await Promise.all([
+        supabase.from("campaigns").select("payment_method").eq("id", creatorJob.campaign_id).maybeSingle(),
+        supabase.from("campaign_platforms").select("platform").eq("campaign_id", creatorJob.campaign_id).eq("enabled", true)
+      ]);
+      if (!active) return;
+      if (campaignResult.error || targetResult.error || !campaignResult.data) {
+        setError("Campaign platform requirements could not be loaded. Refresh and try again.");
+        setPlatformsLoading(false);
+        return;
+      }
+      const targetIds = (targetResult.data || []).map(row => row.platform);
+      const allowed = targetIds.includes("all")
+        ? platforms
+        : platforms.filter(value => targetIds.includes(canonicalTrackingPlatform(value)));
+      setAvailablePlatforms(allowed);
+      if (allowed.length) setPlatform(current => allowed.includes(current) ? current : allowed[0]);
+      else setError("This campaign does not have a supported social platform for post submission.");
+      setMethod(String(campaignResult.data.payment_method || ""));
+      setPlatformsLoading(false);
     }
     void loadPaymentMethod();
     return () => { active = false; };
@@ -327,7 +346,7 @@ export default function Submit() {
 
             <label>Platform</label>
             <select className="textInput" value={platform} onChange={event => setPlatform(event.target.value)} disabled={sent}>
-              {platforms.map(value => <option key={value}>{value}</option>)}
+              {availablePlatforms.map(value => <option key={value}>{value}</option>)}
             </select>
 
             <label>Published work link</label>
@@ -364,7 +383,7 @@ export default function Submit() {
             {error && <div className="successBox" role="alert">{error}</div>}
             {manualMetricError && <div className="successBox" role="alert">{manualMetricError}</div>}
 
-            <button className="primary" disabled={saving || sent} onClick={() => void submit()}>
+            <button className="primary" disabled={saving || sent || platformsLoading || !availablePlatforms.length} onClick={() => void submit()}>
               {saving ? "Sending…" : sent ? "Sent for approval ✓" : "Send for approval →"}
             </button>
 
