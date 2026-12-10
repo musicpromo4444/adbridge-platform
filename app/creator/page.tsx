@@ -38,6 +38,7 @@ export default function CreatorDashboard() {
   const [properties,setProperties]=useState<CreatorProperty[]>([]);
   const [applications,setApplications]=useState<PlacementApplication[]>([]);
   const [verified,setVerified]=useState(false);
+  const [countryCode,setCountryCode]=useState<string|null>(null);
   const [earnings,setEarnings]=useState<EarningsSummary|null>(null);
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
@@ -51,7 +52,7 @@ export default function CreatorDashboard() {
     if(authError||!user){window.location.href="/login";return;}
     const [jobRes,profileRes,propertyRes,applicationRes,earningsRes]=await Promise.all([
       db.from("creator_campaigns").select("id,status,campaigns(name,payment_rate,platform)").eq("creator_id",user.id).order("created_at",{ascending:false}),
-      db.from("profiles").select("role,verified").eq("id",user.id).maybeSingle(),
+      db.from("profiles").select("role,verified,country_code").eq("id",user.id).maybeSingle(),
       db.from("publisher_properties").select("id,name,property_type,verified").eq("publisher_id",user.id).order("created_at",{ascending:false}),
       db.from("publisher_campaigns").select("status").eq("publisher_id",user.id),
       db.rpc("get_creator_earnings_summary"),
@@ -63,6 +64,7 @@ export default function CreatorDashboard() {
     if(failures.length)setError("Some dashboard information could not be loaded. Refresh to retry.");
     setJobs((jobRes.data||[]) as unknown as Job[]);
     setVerified(!!profileRes.data.verified);
+    setCountryCode(profileRes.data.country_code || null);
     setProperties((propertyRes.data||[]) as CreatorProperty[]);
     setApplications((applicationRes.data||[]) as PlacementApplication[]);
     if(!earningsRes.error)setEarnings(earningsRes.data as EarningsSummary);
@@ -102,6 +104,7 @@ export default function CreatorDashboard() {
     <div className="dashTop"><Link href="/" className="back">← AdBridge</Link><span className="testBadge">CREATOR WORKSPACE</span><NotificationBell /></div>
     <section className="dashHero"><div><span className="eyebrow">YOUR ADBRIDGE WORKSPACE</span><h1>Find opportunities.<br/><em>Deliver. Earn.</em></h1><p>Choose how you want to participate: promote campaigns on social media, or register your website/app for placements. Both options stay inside your single Creator account.</p></div><div className="choiceRow"><button className="secondary" type="button" onClick={()=>void load()} disabled={loading||refreshing}>{refreshing?"Refreshing…":"Refresh dashboard"}</button><Link className="primary" href="/creator/campaigns">Browse creator campaigns ↗</Link><Link className="secondary" href="/creator/publishing">Website / app owner path ↗</Link></div></section>
     {error&&<div className="errorBox" role="alert">{error}</div>}
+    {!loading&&!countryCode&&<div className="infoBox"><b>Add your country to match the right campaigns.</b><p>Advertisers target campaigns by country. Set your country once so AdBridge can show you eligible social campaigns and prevent mismatched applications.</p><Link href="/creator/profile">Set Creator country →</Link></div>}
     <section className="statsGrid" aria-label="Dashboard overview">
       <div><b>ACTIVE CREATOR JOBS</b><strong>{loading?"—":counts.active}</strong><small>Accepted and in progress</small></div>
       <div><b>SUBMITTED FOR REVIEW</b><strong>{loading?"—":counts.submitted}</strong><small>Awaiting advertiser review</small></div>
