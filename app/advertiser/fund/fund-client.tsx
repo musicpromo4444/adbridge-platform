@@ -92,6 +92,7 @@ export default function Fund() {
       if (cancelled) return;
       if (draftError || !data) { setError("We couldn't find this campaign draft."); setExistingDraftLoading(false); return; }
       if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); setExistingDraftLoading(false); return; }
+      if (!data.target_country) { setError("This older draft needs a target country before it can be funded. Open Edit draft and choose a country first."); setExistingDraftLoading(false); return; }
       setExistingDraft(data as ExistingDraft);
       setCampaignId(data.id);
       setSaved(true);
@@ -291,7 +292,7 @@ export default function Fund() {
         {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross Paystack payment: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
         <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge independently verifies a successful Paystack transaction and the exact campaign payment record.</p></div>
         {error && <div className="errorBox" role="alert">{error}</div>}
-        {!saved && existingDraftMode ? <div className={error ? "errorBox" : "successBox"} role="status">{error || (existingDraftLoading ? "Loading your saved campaign draft…" : "This draft could not be resumed. Return to campaign management and try again.")}</div> : !saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
+        {!saved && existingDraftMode ? <div className={error ? "errorBox" : "successBox"} role="status">{error || (existingDraftLoading ? "Loading your saved campaign draft…" : "This draft could not be resumed. Return to campaign management and try again.")}{!existingDraftLoading&&<p><Link className="secondary" href={"/advertiser/campaigns/"+campaignIdFromUrl+"/edit"}>Open draft editor →</Link></p>}</div> : !saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
           <div className="successBox"><b>Draft saved.</b><br />Your campaign has been created but is not funded or live yet.</div>
           <button className="primary fullButton" disabled={paying} onClick={pay}>{paying ? "Calculating funding terms…" : fundingQuote ? "Confirm and pay ₦" + fundingQuote.gross_amount.toLocaleString("en-NG") + " with Paystack →" : "Review funding breakdown →"}</button>
           <Link className="secondary fullButton" href="/advertiser">Keep as draft</Link>
