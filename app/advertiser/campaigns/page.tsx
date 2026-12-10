@@ -27,6 +27,7 @@ type Campaign = {
   completion_reason: string | null;
   completed_at: string | null;
   created_at: string;
+  target_country: string | null;
 };
 
 const money = (value: number | null) => "₦" + Number(value || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
@@ -92,7 +93,7 @@ export default function Campaigns() {
 
     const { data, error: queryError } = await supabase
       .from("campaigns")
-      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at")
+      .select("id,name,goal,platform,status,max_budget,desired_results,payment_method,payment_rate,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget,admin_review_status,review_reason,correction_required,approved_at,scheduled_launch_at,completion_reason,completed_at,created_at,target_country")
       .eq("advertiser_id", user.id)
       .order("created_at", { ascending: false });
     if (queryError) setError("We couldn't load your campaigns right now. Please refresh and try again.");
