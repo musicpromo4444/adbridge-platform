@@ -21,9 +21,14 @@ Deno.serve(async(req:Request)=>{
  const body=await req.json().catch(()=>({}));
  const campaignId=String(body.campaign_id||"");
  if(!campaignId)return json({error:"campaign_id is required"},400);
- const {data:c,error:ce}=await db.from("campaigns").select("id,name,max_budget,advertiser_id,status,funded_amount,platform_commission_rate,platform_fee_amount,net_delivery_budget").eq("id",campaignId).eq("advertiser_id",user.id).single();
+ const {data:c,error:ce}=await db.from("campaigns").select("id,name,max_budget,advertiser_id,status,funded_amount,payment_method,platform_commission_rate,platform_fee_amount,net_delivery_budget").eq("id",campaignId).eq("advertiser_id",user.id).single();
  if(ce||!c)return json({error:"Campaign not found"},404);
  if(c.status!=="draft"||Number(c.funded_amount||0)>0)return json({error:"Only an unfunded draft campaign can start a new funding checkout."},409);
+ const {data:targets,error:targetError}=await db.from("campaign_platforms").select("platform").eq("campaign_id",campaignId).eq("enabled",true);
+ if(targetError)return json({error:"Campaign delivery platforms could not be loaded."},500);
+ if(["cpm","views","cpc","link_traffic","cpi","install","cpa","actions"].includes(String(c.payment_method||"").toLowerCase())&&(targets||[]).some((row:any)=>!["website","web_app","android_app","ios_app"].includes(row.platform))){
+  return json({error:"Country-targeted performance campaigns require website or app placements because social platform metrics cannot verify viewer country. Edit the draft to remove social platforms or choose a fixed creator-work payment model."},422);
+ }
  const gross=Number(c.max_budget||0);
  if(!Number.isFinite(gross)||gross<=0)return json({error:"Campaign maximum budget must be greater than zero before funding."},400);
  const {data:pendingPayment}=await db.from("campaign_payments").select("provider_reference,checkout_url,status").eq("campaign_id",campaignId).eq("type","funding").eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
