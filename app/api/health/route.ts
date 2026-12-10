@@ -22,13 +22,19 @@ export async function GET() {
 
   let databaseStatus: "reachable" | "unreachable" = "unreachable";
   try {
-    const response = await fetch(new URL("/rest/v1/", url), {
+    // Query a real public table rather than relying on the PostgREST root
+    // endpoint, which can respond even when the database is unavailable.
+    const endpoint = new URL("/rest/v1/profiles?select=id&limit=0", url);
+    const response = await fetch(endpoint, {
       method: "GET",
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(4000),
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(6000),
       cache: "no-store",
     });
-    // PostgREST root responds with its OpenAPI document when the API is reachable.
     databaseStatus = response.ok ? "reachable" : "unreachable";
   } catch {
     databaseStatus = "unreachable";
