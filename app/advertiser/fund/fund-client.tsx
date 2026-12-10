@@ -32,14 +32,17 @@ const paymentNames: Record<string, string> = {
 };
 
 type FundingQuote = { gross_amount: number; platform_commission_rate: number; platform_fee_amount: number; net_delivery_budget: number };
+type ExistingDraft = { id:string; name:string; goal:string; instructions:string|null; platform:string|null; payment_method:string|null; payment_rate:number|null; max_budget:number|null; desired_results:number|null; target_country:string|null; status:string; funded_amount:number|null };
 
 export default function Fund() {
   const p = useSearchParams();
   const verifyMode = p.get("verify") === "1";
   const campaignIdFromUrl = p.get("campaign") || "";
   const reference = p.get("reference") || p.get("trxref") || "";
+  const existingDraftMode = !verifyMode && Boolean(campaignIdFromUrl);
   const verificationStarted = useRef(false);
   const [campaignId, setCampaignId] = useState("");
+  const [existingDraft, setExistingDraft] = useState<ExistingDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +74,29 @@ export default function Fund() {
   const numericRate = Number(rate);
   const numericBudget = Number(budget);
   const numericResults = Number(results.replaceAll(",", ""));
+
+  useEffect(() => {
+    if (!existingDraftMode) return;
+    let cancelled = false;
+    async function loadExistingDraft() {
+      if (!supabase) { setError("AdBridge database is not connected."); return; }
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) { window.location.href = "/login"; return; }
+      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (profile?.role !== "advertiser") { window.location.href = "/"; return; }
+      const { data, error: draftError } = await supabase.from("campaigns")
+        .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,status,funded_amount")
+        .eq("id", campaignIdFromUrl).eq("advertiser_id", user.id).maybeSingle();
+      if (cancelled) return;
+      if (draftError || !data) { setError("We couldn't find this campaign draft."); return; }
+      if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); return; }
+      setExistingDraft(data as ExistingDraft);
+      setCampaignId(data.id);
+      setSaved(true);
+    }
+    void loadExistingDraft();
+    return () => { cancelled = true; };
+  }, [existingDraftMode, campaignIdFromUrl]);
 
   useEffect(() => {
     if (!verifyMode || verificationStarted.current) return;
@@ -233,6 +259,9 @@ export default function Fund() {
 
   const platformLabels = selectedPlatforms.map(x => platformNames[x]).join(" · ");
   const formatLabels = selectedFormats.map(x => formatNames[x]).join(" · ");
+  const displayCountry = existingDraft?.target_country || targetCountry;
+  const displayCountryName = countryNames.of(displayCountry) || displayCountry;
+  const displayName = existingDraft?.name || name;
 
   return (
     <main className="formPage">
