@@ -17,6 +17,11 @@ type Campaign = {
   desired_results: number | null;
   payment_method: string | null;
   created_at: string;
+  target_country: string | null;
+  admin_review_status: string;
+  review_reason: string | null;
+  correction_required: string | null;
+  scheduled_launch_at: string | null;
 };
 type Submission = { campaign_id: string; status: string };
 type BudgetSummary = { held_funding:number; committed_spend:number; remaining_budget:number };
@@ -24,6 +29,7 @@ type BudgetSummary = { held_funding:number; committed_spend:number; remaining_bu
 const money = (value: number) =>
   "₦" + value.toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const readable = (value: string) => value.replaceAll("_", " ");
+const countryName = (code: string | null) => ({NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",UG:"Uganda",TZ:"Tanzania",RW:"Rwanda",EG:"Egypt",MA:"Morocco",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",AE:"United Arab Emirates",IN:"India",DE:"Germany",FR:"France",BR:"Brazil"} as Record<string,string>)[code || ""] || "International";
 
 export default function Advertiser() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -56,7 +62,7 @@ export default function Advertiser() {
 
     const [campaignResult, profileResult, budgetResult] = await Promise.all([
       supabase.from("campaigns")
-        .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at")
+        .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at,target_country,admin_review_status,review_reason,correction_required,scheduled_launch_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false }),
       supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
@@ -191,11 +197,14 @@ export default function Advertiser() {
               <div className="campaignIcon">✦</div>
               <div className="campaignInfo">
                 <b>{c.name}</b>
-                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"}</small>
+                <small>{readable(c.goal)} · {c.platform || "Multiple platforms"} · Target: {countryName(c.target_country)}</small>
                 <small>Funded {money(Number(c.funded_amount || 0))} of {money(Number(c.max_budget || 0))}</small>
               </div>
               <strong>{Number(c.desired_results || 0).toLocaleString()} target</strong>
               <span className={c.status === "active" ? "live" : "review"}>{readable(c.status)}</span>
+              <span className={c.admin_review_status === "approved" ? "live" : c.admin_review_status === "rejected" ? "review" : "review"}>{c.admin_review_status === "approved" ? "AdBridge approved" : c.admin_review_status === "rejected" ? "Changes required" : "Awaiting AdBridge review"}</span>
+              {c.review_reason && <small className="campaignReviewNote">{c.review_reason}{c.correction_required ? " · Required correction: " + c.correction_required : ""}</small>}
+              {c.scheduled_launch_at && c.admin_review_status === "approved" && <small>Scheduled launch: {new Date(c.scheduled_launch_at).toLocaleString()}</small>}
               <Link href={"/advertiser/results?campaign=" + c.id}>Results →</Link>
             </article>
           ))}
