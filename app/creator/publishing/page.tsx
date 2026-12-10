@@ -40,7 +40,7 @@ export default function CreatorPublishing(){
   ]);
   if(c.error||t.error||f.error||p.error||a.error)setError("Some dashboard data could not load. Refresh to retry.");
   setCampaigns(c.data??[]);setTargets(t.data??[]);setAllFormats(f.data??[]);setProperties((p.data??[]) as Property[]);setApplications((a.data??[]) as Application[]);
-  const eligible=(c.data||[]).filter(item=>hasWebsiteAppDelivery(item.id,t.data||[],f.data||[]));if(eligible.length&&!eligible.some(item=>item.id===campaignId))setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
+  const eligible=(c.data||[]).filter(item=>["cpm","cpc","cpi","cpa","link_traffic"].includes(String(item.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(item.id,t.data||[],f.data||[]));if(eligible.length&&!eligible.some(item=>item.id===campaignId))setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
  }
  useEffect(()=>{void load()},[]);
  useEffect(()=>{
@@ -55,7 +55,7 @@ export default function CreatorPublishing(){
     .subscribe();
   })();return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};
  },[]);
- const eligibleCampaigns=useMemo(()=>campaigns.filter(c=>hasWebsiteAppDelivery(c.id,targets,allFormats)),[campaigns,targets,allFormats]);const campaign=eligibleCampaigns.find(c=>c.id===campaignId);
+ const eligibleCampaigns=useMemo(()=>campaigns.filter(c=>["cpm","cpc","cpi","cpa","link_traffic"].includes(String(c.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(c.id,targets,allFormats)),[campaigns,targets,allFormats]);const campaign=eligibleCampaigns.find(c=>c.id===campaignId);
  const verifiedProperties=properties.filter(p=>p.verified);
  const selectedProperty=verifiedProperties.find(p=>p.id===selectedPropertyId)||null;
  const campaignTargets=useMemo(()=>targets.filter(t=>t.campaign_id===campaignId),[targets,campaignId]);
