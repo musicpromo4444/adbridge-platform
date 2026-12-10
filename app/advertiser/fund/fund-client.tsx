@@ -43,6 +43,7 @@ export default function Fund() {
   const verificationStarted = useRef(false);
   const [campaignId, setCampaignId] = useState("");
   const [existingDraft, setExistingDraft] = useState<ExistingDraft | null>(null);
+  const [existingDraftLoading, setExistingDraftLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
@@ -78,8 +79,9 @@ export default function Fund() {
   useEffect(() => {
     if (!existingDraftMode) return;
     let cancelled = false;
+    setExistingDraftLoading(true);
     async function loadExistingDraft() {
-      if (!supabase) { setError("AdBridge database is not connected."); return; }
+      if (!supabase) { setError("AdBridge database is not connected."); setExistingDraftLoading(false); return; }
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) { window.location.href = "/login"; return; }
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
@@ -88,11 +90,12 @@ export default function Fund() {
         .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,status,funded_amount")
         .eq("id", campaignIdFromUrl).eq("advertiser_id", user.id).maybeSingle();
       if (cancelled) return;
-      if (draftError || !data) { setError("We couldn't find this campaign draft."); return; }
-      if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); return; }
+      if (draftError || !data) { setError("We couldn't find this campaign draft."); setExistingDraftLoading(false); return; }
+      if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); setExistingDraftLoading(false); return; }
       setExistingDraft(data as ExistingDraft);
       setCampaignId(data.id);
       setSaved(true);
+      setExistingDraftLoading(false);
     }
     void loadExistingDraft();
     return () => { cancelled = true; };
@@ -288,7 +291,7 @@ export default function Fund() {
         {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross Paystack payment: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
         <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge independently verifies a successful Paystack transaction and the exact campaign payment record.</p></div>
         {error && <div className="errorBox" role="alert">{error}</div>}
-        {!saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
+        {!saved && existingDraftMode ? <div className={error ? "errorBox" : "successBox"} role="status">{error || (existingDraftLoading ? "Loading your saved campaign draft…" : "This draft could not be resumed. Return to campaign management and try again.")}</div> : !saved ? <button className="primary fullButton" disabled={saving} onClick={createCampaign}>{saving ? "Saving campaign draft…" : "Save campaign draft →"}</button> : <>
           <div className="successBox"><b>Draft saved.</b><br />Your campaign has been created but is not funded or live yet.</div>
           <button className="primary fullButton" disabled={paying} onClick={pay}>{paying ? "Calculating funding terms…" : fundingQuote ? "Confirm and pay ₦" + fundingQuote.gross_amount.toLocaleString("en-NG") + " with Paystack →" : "Review funding breakdown →"}</button>
           <Link className="secondary fullButton" href="/advertiser">Keep as draft</Link>
