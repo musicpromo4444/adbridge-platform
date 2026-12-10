@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 const platforms = ["TikTok", "Instagram", "YouTube", "Facebook", "X", "Snapchat", "LinkedIn"];
-const countries = [["NG","Nigeria"],["GH","Ghana"],["KE","Kenya"],["ZA","South Africa"],["UG","Uganda"],["TZ","Tanzania"],["RW","Rwanda"],["EG","Egypt"],["MA","Morocco"],["US","United States"],["GB","United Kingdom"],["CA","Canada"],["AU","Australia"],["AE","United Arab Emirates"],["IN","India"],["DE","Germany"],["FR","France"],["BR","Brazil"]];
+const countries = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 export default function Profile() {
   const [name, setName] = useState("");
@@ -53,7 +54,7 @@ export default function Profile() {
       {error && <div className="successBox" role="alert">{error}</div>}
       {saved && <div className="successBox" role="status">✓ {saved}</div>}
       <label>Creator name</label><input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="Your creator name" maxLength={100}/>
-      <label>Country</label><select className="textInput" value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countries.map(([code,country])=><option key={code} value={code}>{country}</option>)}</select>
+      <label>Country</label><select className="textInput" value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countries.map(code=><option key={code} value={code}>{countryNames.of(code) || code}</option>)}</select>
       <label>Main platform</label><div className="choices">{platforms.map(x=><button type="button" key={x} className={platform===x?"selected":""} onClick={()=>setPlatform(x)}>{x}</button>)}</div>
       <label>About you</label><textarea value={bio} onChange={e=>setBio(e.target.value)} placeholder="Tell advertisers what you create." maxLength={1000}/>
       <button className="primary" disabled={saving} onClick={()=>void save()}>{saving?"Saving…":"Save profile"}</button>
