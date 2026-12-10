@@ -25,6 +25,7 @@ type Campaign = {
 };
 type Submission = { campaign_id: string; status: string };
 type BudgetSummary = { held_funding:number; committed_spend:number; remaining_budget:number };
+type WalletSummary = { balance:number; credits_total:number; debits_total:number };
 
 const money = (value: number) =>
   "₦" + value.toLocaleString("en-NG", { maximumFractionDigits: 2 });
@@ -36,6 +37,8 @@ export default function Advertiser() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [budgetRows, setBudgetRows] = useState<BudgetSummary[]>([]);
   const [budgetReady, setBudgetReady] = useState(false);
+  const [walletSummary, setWalletSummary] = useState<WalletSummary | null>(null);
+  const [walletReady, setWalletReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +56,7 @@ export default function Advertiser() {
     else setRefreshing(true);
     setError("");
     setBudgetReady(false);
+    setWalletReady(false);
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
@@ -60,13 +64,14 @@ export default function Advertiser() {
       return;
     }
 
-    const [campaignResult, profileResult, budgetResult] = await Promise.all([
+    const [campaignResult, profileResult, budgetResult, walletResult] = await Promise.all([
       supabase.from("campaigns")
         .select("id,name,goal,platform,status,max_budget,funded_amount,desired_results,payment_method,created_at,target_country,admin_review_status,review_reason,correction_required,scheduled_launch_at")
         .eq("advertiser_id", user.id)
         .order("created_at", { ascending: false }),
       supabase.from("profiles").select("display_name,role").eq("id", user.id).maybeSingle(),
-      supabase.rpc("get_my_campaign_budget_summary")
+      supabase.rpc("get_my_campaign_budget_summary"),
+      supabase.rpc("get_my_advertiser_wallet_summary")
     ]);
 
     if (profileResult.error) {
@@ -109,6 +114,14 @@ export default function Advertiser() {
       setBudgetRows([]);
       setBudgetReady(false);
       setError("Campaigns loaded, but confirmed budget balances could not be verified. Refresh to retry.");
+    }
+    if (!walletResult.error && walletResult.data) {
+      setWalletSummary(walletResult.data as WalletSummary);
+      setWalletReady(true);
+    } else {
+      setWalletSummary(null);
+      setWalletReady(false);
+      setError("Campaigns loaded, but your available wallet balance could not be verified.");
     }
     setName(profileResult.data?.display_name || user.email?.split("@")[0] || "Advertiser");
     setUpdatedAt(new Date());
@@ -181,6 +194,7 @@ export default function Advertiser() {
         <div><b>FUNDS CONFIRMED</b><strong>{loading || !budgetReady ? "—" : money(stats.funded)}</strong><small>Recorded campaign funding</small></div>
         <div><b>REMAINING FUNDED BUDGET</b><strong>{loading || !budgetReady ? "—" : money(stats.remaining)}</strong><small>Confirmed funds less committed payouts</small></div>
         <div><b>COMMITTED CREATOR PAYOUTS</b><strong>{loading || !budgetReady ? "—" : money(stats.committed)}</strong><small>Pending, approved or released ledger amounts</small></div>
+        <div><b>AVAILABLE WALLET BALANCE</b><strong>{loading || !walletReady || !walletSummary ? "—" : money(Number(walletSummary.balance || 0))}</strong><small>Verified campaign surplus available in your wallet</small></div>
         <div><b>AWAITING REVIEW</b><strong>{loading ? "—" : stats.awaitingReview}</strong><small>Submissions awaiting AdBridge</small></div>
         <div><b>APPROVED WORK</b><strong>{loading ? "—" : stats.approved}</strong><small>Submissions approved by review</small></div>
       </section>
