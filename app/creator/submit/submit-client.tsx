@@ -118,11 +118,12 @@ export default function Submit() {
       if (!job) { setError("Open this page from an accepted campaign."); setPlatformsLoading(false); return; }
       const { data: creatorJob } = await supabase
         .from("creator_campaigns")
-        .select("campaign_id")
+        .select("campaign_id,status")
         .eq("id", job)
         .eq("creator_id", user.id)
         .maybeSingle();
-      if (!creatorJob) return;
+      if (!creatorJob) { setError("Accepted campaign job could not be found for your account."); setPlatformsLoading(false); return; }
+      if (!["accepted","in_progress","changes_requested"].includes(creatorJob.status)) { setError("This campaign job is not eligible for a new submission."); setPlatformsLoading(false); return; }
       const [campaignResult, targetResult] = await Promise.all([
         supabase.from("campaigns").select("payment_method").eq("id", creatorJob.campaign_id).maybeSingle(),
         supabase.from("campaign_platforms").select("platform").eq("campaign_id", creatorJob.campaign_id).eq("enabled", true)
