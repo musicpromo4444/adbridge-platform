@@ -34,7 +34,7 @@ const paymentNames: Record<string, string> = {
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 type FundingQuote = { gross_amount: number; platform_commission_rate: number; platform_fee_amount: number; net_delivery_budget: number };
-type ExistingDraft = { id:string; name:string; goal:string; instructions:string|null; platform:string|null; payment_method:string|null; payment_rate:number|null; max_budget:number|null; desired_results:number|null; target_country:string|null; status:string; funded_amount:number|null };
+type ExistingDraft = { id:string; name:string; goal:string; instructions:string|null; platform:string|null; payment_method:string|null; payment_rate:number|null; max_budget:number|null; desired_results:number|null; target_country:string|null; destination_url:string|null; status:string; funded_amount:number|null };
 
 export default function Fund() {
   const p = useSearchParams();
@@ -45,6 +45,10 @@ export default function Fund() {
   const verificationStarted = useRef(false);
   const [campaignId, setCampaignId] = useState("");
   const [existingDraft, setExistingDraft] = useState<ExistingDraft | null>(null);
+  const [existingDraftPlatforms, setExistingDraftPlatforms] = useState<string[]>([]);
+  const [existingDraftFormats, setExistingDraftFormats] = useState<string[]>([]);
+  const [existingDraftAssets, setExistingDraftAssets] = useState<string[]>([]);
+  const [existingDraftAssetCount, setExistingDraftAssetCount] = useState(0);
   const [existingDraftLoading, setExistingDraftLoading] = useState(existingDraftMode);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -89,12 +93,33 @@ export default function Fund() {
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (profile?.role !== "advertiser") { window.location.href = "/"; return; }
       const { data, error: draftError } = await supabase.from("campaigns")
-        .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,status,funded_amount")
+        .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,destination_url,status,funded_amount")
         .eq("id", campaignIdFromUrl).eq("advertiser_id", user.id).maybeSingle();
       if (cancelled) return;
       if (draftError || !data) { setError("We couldn't find this campaign draft."); setExistingDraftLoading(false); return; }
       if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); setExistingDraftLoading(false); return; }
       if (!data.target_country) { setError("This older draft needs a target country before it can be funded. Open Edit draft and choose a country first."); setExistingDraftLoading(false); return; }
+      const [platformResult, formatResult, assetResult] = await Promise.all([
+        supabase.from("campaign_platforms").select("platform").eq("campaign_id", data.id).eq("enabled", true),
+        supabase.from("campaign_formats").select("format").eq("campaign_id", data.id),
+        supabase.from("campaign_assets").select("asset_type,asset_url").eq("campaign_id", data.id)
+      ]);
+      if (cancelled) return;
+      if (platformResult.error || formatResult.error || assetResult.error) {
+        setError("Your saved campaign details could not be fully loaded. Open the draft editor and try again.");
+        setExistingDraftLoading(false);
+        return;
+      }
+      const assetLabels: Record<string, string> = {
+        product_media: "Product photos/video",
+        sample: "Product or sample",
+        brand_assets: "Logo + brand assets",
+        website_app_link: "Website/app link"
+      };
+      setExistingDraftPlatforms((platformResult.data || []).map(row => row.platform));
+      setExistingDraftFormats((formatResult.data || []).map(row => row.format));
+      setExistingDraftAssets(Array.from(new Set((assetResult.data || []).map(row => assetLabels[row.asset_type]).filter(Boolean))));
+      setExistingDraftAssetCount((assetResult.data || []).filter(row => !!row.asset_url).length);
       setExistingDraft(data as ExistingDraft);
       setCampaignId(data.id);
       setSaved(true);
@@ -263,33 +288,45 @@ export default function Fund() {
     );
   }
 
-  const platformLabels = selectedPlatforms.map(x => platformNames[x]).join(" · ");
-  const formatLabels = selectedFormats.map(x => formatNames[x]).join(" · ");
+  const displayPlatforms = existingDraft
+    ? (existingDraftPlatforms.length ? existingDraftPlatforms : existingDraft.platform ? existingDraft.platform.split(",").filter(Boolean) : [])
+    : selectedPlatforms;
+  const displayFormats = existingDraft ? existingDraftFormats : selectedFormats;
+  const displayAssets = existingDraft ? existingDraftAssets : selectedAssets;
+  const displayGoal = existingDraft?.goal || goal;
+  const displayInstructions = existingDraft?.instructions || instructions;
+  const displayDestination = existingDraft?.destination_url || destination;
+  const displayMethod = existingDraft?.payment_method || method;
+  const displayRate = Number(existingDraft?.payment_rate ?? numericRate);
+  const displayBudget = Number(existingDraft?.max_budget ?? numericBudget);
+  const displayResults = Number(existingDraft?.desired_results ?? numericResults);
   const displayCountry = existingDraft?.target_country || targetCountry;
   const displayCountryName = countryNames.of(displayCountry) || displayCountry;
   const displayName = existingDraft?.name || name;
+  const platformLabels = displayPlatforms.map(x => platformNames[x] || x).join(" · ");
+  const formatLabels = displayFormats.map(x => formatNames[x] || x).join(" · ");
 
   return (
     <main className="formPage">
-      <Link href={"/advertiser/new/payment?"+new URLSearchParams({goal,targetCountry,platforms,method,name,instructions,assets,destination,formats,assetPaths,rate,budget,results}).toString()} className="back">← Payment settings</Link>
+      <Link href={existingDraftMode ? "/advertiser/campaigns/" + campaignIdFromUrl + "/edit" : "/advertiser/new/payment?" + new URLSearchParams({goal,targetCountry,platforms,method,name,instructions,assets,destination,formats,assetPaths,rate,budget,results}).toString()} className="back">{existingDraftMode ? "← Edit saved draft" : "← Payment settings"}</Link>
       <div className="formCard wide">
         <span className="eyebrow">STEP 4 OF 5</span>
         <h1>Review and <em>fund your campaign.</em></h1>
         <p>Check the complete brief and commercial terms before creating your draft. Nothing is published and no money is collected until you complete secure checkout.</p>
         <div className="summary">
-          <b>{name}</b>
+          <b>{displayName}</b>
           <span>Target country: {({NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",UG:"Uganda",TZ:"Tanzania",RW:"Rwanda",EG:"Egypt",MA:"Morocco",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",AE:"United Arab Emirates",IN:"India",DE:"Germany",FR:"France",BR:"Brazil"} as Record<string,string>)[targetCountry] || "Other / international"}</span>
-          <span>Campaign objective: {goal.replaceAll("_", " ")}</span>
-          <span>Partner instructions: {instructions || "Not provided"}</span>
+          <span>Campaign objective: {displayGoal.replaceAll("_", " ")}</span>
+          <span>Partner instructions: {displayInstructions || "Not provided"}</span>
           <span>Target platforms: {platformLabels || "None selected"}</span>
           <span>Delivery formats: {formatLabels || "None selected"}</span>
-          <span>Brand resources: {selectedAssets.join(" · ") || "No additional resources selected"}</span>
-          <span>Uploaded files: {assetPaths.split(",").filter(Boolean).length}</span>
-          <span>Payment model: {paymentNames[method] || method}</span>
-          <span>Rate / fee: ₦{numericRate.toLocaleString("en-NG")}</span>
-          <span>Maximum campaign budget: ₦{numericBudget.toLocaleString("en-NG")}</span>
-          <span>Target results: {numericResults.toLocaleString("en-NG")}</span>
-          {destination && <span>Destination: {destination}</span>}
+          <span>Brand resources: {displayAssets.join(" · ") || "No additional resources selected"}</span>
+          <span>Uploaded files: {existingDraft ? existingDraftAssetCount : assetPaths.split(",").filter(Boolean).length}</span>
+          <span>Payment model: {paymentNames[displayMethod] || displayMethod}</span>
+          <span>Rate / fee: ₦{displayRate.toLocaleString("en-NG")}</span>
+          <span>Maximum campaign budget: ₦{displayBudget.toLocaleString("en-NG")}</span>
+          <span>Target results: {displayResults.toLocaleString("en-NG")}</span>
+          {displayDestination && <span>Destination: {displayDestination}</span>}
         </div>
         {fundingQuote && <div className="infoBox"><h3>Funding breakdown</h3><p>Paystack charges the gross amount shown. AdBridge snapshots the commission rate for this checkout.</p><div className="summary"><span>Gross Paystack payment: ₦{fundingQuote.gross_amount.toLocaleString("en-NG")}</span><span>Platform commission ({fundingQuote.platform_commission_rate}%): ₦{fundingQuote.platform_fee_amount.toLocaleString("en-NG")}</span><span><b>Net delivery budget: ₦{fundingQuote.net_delivery_budget.toLocaleString("en-NG")}</b></span></div><p>Creator payments and campaign delivery are capped at the net delivery budget, not the gross payment.</p></div>}
         <div className="infoBox"><b>Real payment only</b><p>Entering a budget never counts as funding. A campaign is marked funded only after AdBridge independently verifies a successful Paystack transaction and the exact campaign payment record.</p></div>
