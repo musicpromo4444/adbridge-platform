@@ -51,7 +51,7 @@ export default function Submit() {
   useEffect(() => {
     let active = true;
     async function loadPaymentMethod() {
-      if (!supabase) return;
+      if (!supabase) { setError("AdBridge database connection is not available."); setPlatformsLoading(false); return; }
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) {
         window.location.href = "/login";
@@ -73,6 +73,7 @@ export default function Submit() {
         if (!active) return;
         if (submissionError || !submission) {
           setRetryBlockedMessage("This campaign submission could not be found for your account.");
+          setPlatformsLoading(false);
           return;
         }
         setSavedSubmissionId(submission.id);
@@ -114,7 +115,7 @@ export default function Submit() {
         return;
       }
 
-      if (!job) return;
+      if (!job) { setError("Open this page from an accepted campaign."); setPlatformsLoading(false); return; }
       const { data: creatorJob } = await supabase
         .from("creator_campaigns")
         .select("campaign_id")
