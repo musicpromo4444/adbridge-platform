@@ -31,6 +31,8 @@ const paymentNames: Record<string, string> = {
   brand_mention: "Brand mention", partnership: "Partnership", job: "Creator post / job"
 };
 
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+
 type FundingQuote = { gross_amount: number; platform_commission_rate: number; platform_fee_amount: number; net_delivery_budget: number };
 type ExistingDraft = { id:string; name:string; goal:string; instructions:string|null; platform:string|null; payment_method:string|null; payment_rate:number|null; max_budget:number|null; desired_results:number|null; target_country:string|null; status:string; funded_amount:number|null };
 
