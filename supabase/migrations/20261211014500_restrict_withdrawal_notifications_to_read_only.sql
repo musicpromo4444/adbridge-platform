@@ -1,0 +1,1 @@
+drop policy if exists "creator_withdrawal_notifications_update_own" on public.creator_withdrawal_notifications;
