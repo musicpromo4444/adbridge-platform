@@ -4,6 +4,9 @@ import Link from "next/link";
 import {useState} from "react";
 import {supabase} from "@/lib/supabase";
 
+const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+
 function PasswordField({id,label,value,onChange,visible,onToggle}:{
  id:string;label:string;value:string;onChange:(value:string)=>void;visible:boolean;onToggle:()=>void;
 }){
@@ -21,6 +24,7 @@ function PasswordField({id,label,value,onChange,visible,onToggle}:{
 export default function Signup(){
  const [role,setRole]=useState<"creator"|"advertiser">("creator");
  const [name,setName]=useState("");
+ const [countryCode,setCountryCode]=useState("");
  const [email,setEmail]=useState("");
  const [password,setPassword]=useState("");
  const [confirmPassword,setConfirmPassword]=useState("");
@@ -33,6 +37,7 @@ export default function Signup(){
  async function submit(e:React.FormEvent){
   e.preventDefault();
   if(!supabase){setError("Database connection is not configured.");return;}
+  if(role==="creator"&&!countryCode){setError("Choose your country so AdBridge can match you with eligible campaigns.");return;}
   if(password.length<8){setError("Your password must be at least 8 characters.");return;}
   if(password!==confirmPassword){setError("Your passwords do not match. Please check both fields.");return;}
   setBusy(true);setError("");setDone("");
@@ -49,7 +54,7 @@ export default function Signup(){
    setBusy(false);return;
   }
   const {error:profileError}=await supabase.from("profiles").insert({
-   id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false
+   id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false,country_code:role==="creator"?countryCode:null
   });
   if(profileError){
    setError("Your login was created, but we couldn't finish setting up your profile. Please contact support.");
@@ -70,6 +75,7 @@ export default function Signup(){
    <button type="button" className={role==="creator"?"selected":""} onClick={()=>setRole("creator")}>Creator</button>
    <button type="button" className={role==="advertiser"?"selected":""} onClick={()=>setRole("advertiser")}>Advertiser</button>
   </div>
+  {role==="creator"&&<><label htmlFor="signup-country">Your country</label><select id="signup-country" className="textInput" required value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countryCodes.map(code=><option key={code} value={code}>{countryNames.of(code)||code}</option>)}</select><small className="passwordHint">Advertisers target campaigns by country. You can update this later in your Creator profile.</small></>}
   <form onSubmit={submit}>
    <label htmlFor="signup-name">Name / brand name</label>
    <input id="signup-name" className="textInput" autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} />
