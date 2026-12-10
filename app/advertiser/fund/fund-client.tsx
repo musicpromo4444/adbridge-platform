@@ -315,7 +315,7 @@ export default function Fund() {
         <p>Check the complete brief and commercial terms before creating your draft. Nothing is published and no money is collected until you complete secure checkout.</p>
         <div className="summary">
           <b>{displayName}</b>
-          <span>Target country: {({NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",UG:"Uganda",TZ:"Tanzania",RW:"Rwanda",EG:"Egypt",MA:"Morocco",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",AE:"United Arab Emirates",IN:"India",DE:"Germany",FR:"France",BR:"Brazil"} as Record<string,string>)[targetCountry] || "Other / international"}</span>
+          <span>Target country: {displayCountryName}</span>
           <span>Campaign objective: {displayGoal.replaceAll("_", " ")}</span>
           <span>Partner instructions: {displayInstructions || "Not provided"}</span>
           <span>Target platforms: {platformLabels || "None selected"}</span>
