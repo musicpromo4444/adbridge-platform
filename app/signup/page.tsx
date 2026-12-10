@@ -53,11 +53,11 @@ export default function Signup(){
    setError("Email confirmation is still enabled in Supabase. To create accounts without a verification link, turn off Confirm email in Supabase Authentication settings, then try again.");
    setBusy(false);return;
   }
-  const {error:profileError}=await supabase.from("profiles").insert({
-   id:data.user.id,role,display_name:name.trim(),email:email.trim(),verified:false,country_code:role==="creator"?countryCode:null
+  const {data:profileResult,error:profileError}=await supabase.rpc("create_my_profile",{
+   p_role:role,p_display_name:name.trim(),p_country_code:role==="creator"?countryCode:null
   });
-  if(profileError){
-   setError("Your login was created, but we couldn't finish setting up your profile. Please contact support.");
+  if(profileError||!profileResult?.ok){
+   setError(profileError?.message||"Your login was created, but we couldn't finish setting up your profile. Please contact support.");
    setBusy(false);return;
   }
   try{
