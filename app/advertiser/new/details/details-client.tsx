@@ -37,9 +37,30 @@ export default function Details() {
   const [error, setError] = useState("");
 
   const toggleAsset = (x: string) => setAssets(a => a.includes(x) ? a.filter(v => v !== x) : [...a, x]);
+  const socialPlatformIds = ["instagram","tiktok","youtube","facebook","x","snapchat","linkedin"];
+  function compatibleFormatIds(platformIds: string[]) {
+    const social = platformIds.some(id => socialPlatformIds.includes(id));
+    const web = platformIds.some(id => ["website","web_app"].includes(id));
+    const android = platformIds.includes("android_app");
+    const ios = platformIds.includes("ios_app");
+    return formats.filter(([id]) =>
+      (id.startsWith("social_") && social) ||
+      ((id === "web" || id.startsWith("web_")) && web) ||
+      (id === "web_app" && platformIds.includes("web_app")) ||
+      (id === "android_app" && android) ||
+      (id === "ios_app" && ios) ||
+      (id.startsWith("app_") && (android || ios))
+    ).map(([id]) => id);
+  }
+  const compatibleFormats = formats.filter(([id]) => compatibleFormatIds(selectedPlatforms).includes(id));
   const toggleFormat = (x: string) => setSelectedFormats(a => a.includes(x) ? a.filter(v => v !== x) : [...a, x]);
-  const togglePlatform = (x: string) => setSelectedPlatforms(a => a.includes(x) ? a.filter(v => v !== x) : [...a, x]);
-  const allFormats = selectedFormats.length === formats.length;
+  const togglePlatform = (x: string) => {
+    const next = selectedPlatforms.includes(x) ? selectedPlatforms.filter(v => v !== x) : [...selectedPlatforms, x];
+    setSelectedPlatforms(next);
+    const allowed = new Set(compatibleFormatIds(next));
+    setSelectedFormats(current => current.filter(format => allowed.has(format)));
+  };
+  const allFormatsSelected = compatibleFormats.length > 0 && compatibleFormats.every(([id]) => selectedFormats.includes(id));
   const allPlatforms = selectedPlatforms.length === platforms.length;
 
   function chooseFiles(fileList: FileList | null) {
@@ -68,7 +89,8 @@ export default function Details() {
   }
 
   async function continueToPayment() {
-    if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one delivery format."); return; }
+    if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one compatible delivery format."); return; }
+    if (selectedFormats.some(format => !compatibleFormatIds(selectedPlatforms).includes(format))) { setError("One or more selected formats do not match your chosen platforms. Review the delivery formats and try again."); return; }
     if (!name.trim() || !instructions.trim()) { setError("Add a campaign name and clear partner instructions."); return; }
     setError("");
     setUploading(true);
@@ -144,10 +166,10 @@ export default function Details() {
         </div>
 
         <label>Ad formats / placements</label>
-        <p className="fieldHint">Choose one, several, or <b>All formats</b>.</p>
+        <p className="fieldHint">Only formats supported by your selected platforms are shown. Choose one, several, or all compatible formats.</p>
         <div className="formatChoiceGrid">
-          <button type="button" className={"formatChoice all " + (allFormats ? "selected" : "")} onClick={() => setSelectedFormats(allFormats ? [] : formats.map(x => x[0]))}><strong>All formats</strong><small>Social + web + app placements</small></button>
-          {formats.map(([id, title, desc]) => <button type="button" key={id} className={"formatChoice " + (selectedFormats.includes(id) ? "selected" : "")} onClick={() => toggleFormat(id)}><strong>{title}</strong><small>{desc}</small></button>)}
+          <button type="button" className={"formatChoice all " + (allFormatsSelected ? "selected" : "")} onClick={() => setSelectedFormats(allFormatsSelected ? [] : compatibleFormats.map(x => x[0]))}><strong>All compatible formats</strong><small>Only formats available for your selected platforms</small></button>
+          {compatibleFormats.map(([id, title, desc]) => <button type="button" key={id} className={"formatChoice " + (selectedFormats.includes(id) ? "selected" : "")} onClick={() => toggleFormat(id)}><strong>{title}</strong><small>{desc}</small></button>)}
         </div>
 
         <label>Website / app destination URL</label>
