@@ -96,7 +96,7 @@ export default function CreatorPublishing(){
   const seen=new Set((existingRes.data||[]).map(x=>x.selected_platform+"|"+x.selected_format));
   const combos:string[]=[];
   for(const p of selectedPlatforms)for(const f of selectedFormats){
-   if((selectedProperty.platforms||[]).includes(p)&&(selectedProperty.ad_formats||[]).includes(f)&&!seen.has(p+"|"+f))combos.push(p+"|"+f);
+   if((selectedProperty.platforms||[]).includes(p)&&(selectedProperty.ad_formats||[]).includes(f)&&(propertyFormats[p]||[]).includes(f)&&!seen.has(p+"|"+f))combos.push(p+"|"+f);
   }
   if(!combos.length){setError("No new applications for this property and selection. Check previous applications or choose another supported format.");setSaving(false);return}
   const{error:insertError}=await supabase.from("publisher_campaigns").insert(combos.map(pair=>{const[p,f]=pair.split("|");return{campaign_id:campaignId,publisher_id:user.id,selected_property_id:selectedProperty.id,selected_platform:p,selected_format:f,status:"applied"}}));
