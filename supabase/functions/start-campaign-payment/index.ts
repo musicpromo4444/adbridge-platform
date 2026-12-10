@@ -29,6 +29,9 @@ Deno.serve(async(req:Request)=>{
  if(!creativeAssets?.length)return json({error:"Upload at least one campaign image, video or PDF before funding."},422);
  const {data:targets,error:targetError}=await db.from("campaign_platforms").select("platform").eq("campaign_id",campaignId).eq("enabled",true);
  if(targetError)return json({error:"Campaign delivery platforms could not be loaded."},500);
+ if((targets||[]).some((row:any)=>["website","web_app","android_app","ios_app","all"].includes(row.platform))&&!["cpm","cpc","cpi","cpa","link_traffic"].includes(String(c.payment_method||"").toLowerCase())){
+  return json({error:"Website and app placements require a performance payment model such as CPM, CPC, CPI or CPA. Edit the draft to use social platforms for fixed creator-work campaigns."},422);
+ }
  if(["cpm","views","cpc","link_traffic","cpi","install","cpa","actions"].includes(String(c.payment_method||"").toLowerCase())&&(targets||[]).some((row:any)=>!["website","web_app","android_app","ios_app"].includes(row.platform))){
   return json({error:"Country-targeted performance campaigns require website or app placements because social platform metrics cannot verify viewer country. Edit the draft to remove social platforms or choose a fixed creator-work payment model."},422);
  }
