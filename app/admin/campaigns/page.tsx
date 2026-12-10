@@ -16,6 +16,8 @@ export default function AdminCampaigns(){
   const [selected,setSelected]=useState<any|null>(null);
   const [assets,setAssets]=useState<any[]>([]);
   const [destinations,setDestinations]=useState<any[]>([]);
+  const [deliveryPlatforms,setDeliveryPlatforms]=useState<any[]>([]);
+  const [deliveryFormats,setDeliveryFormats]=useState<any[]>([]);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
@@ -44,14 +46,16 @@ export default function AdminCampaigns(){
   const scheduled=campaigns.filter(c=>c.admin_review_status==="approved"&&c.status==="funded").length;
 
   async function selectCampaign(c:any){
-    setSelected(c);setAssets([]);setDestinations([]);setError("");setMessage("");setReviewReason("");setCorrection("");setReviewDecision("");
+    setSelected(c);setAssets([]);setDestinations([]);setDeliveryPlatforms([]);setDeliveryFormats([]);setError("");setMessage("");setReviewReason("");setCorrection("");setReviewDecision("");
     if(!supabase)return;
-    const [a,u]=await Promise.all([
+    const [a,u,p,f]=await Promise.all([
       supabase.from("campaign_assets").select("id,asset_type,asset_url,created_at").eq("campaign_id",c.id).order("created_at",{ascending:false}),
-      supabase.from("campaign_destination_urls").select("id,target_url,created_at").eq("campaign_id",c.id).order("created_at",{ascending:false})
+      supabase.from("campaign_destination_urls").select("id,target_url,created_at").eq("campaign_id",c.id).order("created_at",{ascending:false}),
+      supabase.from("campaign_platforms").select("platform,enabled").eq("campaign_id",c.id).eq("enabled",true),
+      supabase.from("campaign_formats").select("format,status,requirements").eq("campaign_id",c.id)
     ]);
-    setAssets(a.data||[]);setDestinations(u.data||[]);
-    if(a.error||u.error)setError("Some media or destination details could not be loaded. Check the campaign asset records.");
+    setAssets(a.data||[]);setDestinations(u.data||[]);setDeliveryPlatforms(p.data||[]);setDeliveryFormats(f.data||[]);
+    if(a.error||u.error||p.error||f.error)setError("Some media, destination or delivery settings could not be loaded. Check the campaign records.");
   }
 
   async function setStatus(status:string){
@@ -119,7 +123,7 @@ export default function AdminCampaigns(){
       <div className="choices compact">{["all","draft","funded","active","paused","closed","cancelled"].map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>setFilter(x)}>{x}</button>)}</div>
       {message&&<div className="successBox" role="status">✓ {message}</div>}{error&&<div className="successBox" role="alert">{error}</div>}
       {loading?<div className="successBox">Loading campaigns…</div>:<div className="opps">{filtered.map(c=>{const pct=c.max_budget?Math.min(100,Number(c.funded_amount||0)/Number(c.max_budget)*100):0;return <article key={c.id}><b>{String(c.status||"").toUpperCase()} · {String(c.admin_review_status||"pending").toUpperCase()}</b><h3>{c.name||"Unnamed campaign"}</h3><p>{c.goal||"No goal"} · {c.platform||"Any platform"} · {c.payment_method||"Payment not set"} · Target country: {c.target_country ? countryNames.of(c.target_country)||c.target_country : "International"}</p><strong>Gross budget: {money(Number(c.max_budget||0))}</strong><p>Commission ({Number(c.platform_commission_rate||0)}%): {money(Number(c.platform_fee_amount||0))} · Net delivery: {money(Number(c.net_delivery_budget||0))}</p><p>Funded gross: {money(Number(c.funded_amount||0))} · Rate: {money(Number(c.payment_rate||0))} · Target: {c.desired_results||0}</p><div className="successBox">Funding: {pct.toFixed(0)}%</div>{c.admin_review_status==="approved"&&c.scheduled_launch_at&&<small>Scheduled launch: {new Date(c.scheduled_launch_at).toLocaleString()}</small>}<button className="secondary" onClick={()=>void selectCampaign(c)}>Manage campaign</button></article>})}{!filtered.length&&<div className="successBox">No campaigns match your search.</div>}</div>}
-      {selected&&<div className="infoBox"><h2>{selected.name||"Campaign"}</h2><p>{selected.goal||"No goal"} · {selected.platform||"Any platform"} · Target country: {selected.target_country ? countryNames.of(selected.target_country)||selected.target_country : "International"}</p><p>Gross budget: {money(Number(selected.max_budget||0))} · Funded gross: {money(Number(selected.funded_amount||0))}</p><p>Commission ({Number(selected.platform_commission_rate||0)}%): {money(Number(selected.platform_fee_amount||0))} · Net delivery budget: {money(Number(selected.net_delivery_budget||0))}</p><p>Review: <b>{pretty(selected.admin_review_status)}</b> · Payment: {selected.payment_method||"Not set"} at {money(Number(selected.payment_rate||0))} · Target: {selected.desired_results||0}</p>{selected.scheduled_launch_at&&<p>Scheduled launch: {new Date(selected.scheduled_launch_at).toLocaleString()}</p>}{selected.review_reason&&<div className="infoBox"><b>Rejection reason</b><p>{selected.review_reason}</p><b>Correction required</b><p>{selected.correction_required}</p></div>}<p>{selected.instructions||"No creator instructions."}</p>
+      {selected&&<div className="infoBox"><h2>{selected.name||"Campaign"}</h2><p>{selected.goal||"No goal"} · {selected.platform||"Any platform"} · Target country: {selected.target_country ? countryNames.of(selected.target_country)||selected.target_country : "International"}</p><p>Gross budget: {money(Number(selected.max_budget||0))} · Funded gross: {money(Number(selected.funded_amount||0))}</p><p>Commission ({Number(selected.platform_commission_rate||0)}%): {money(Number(selected.platform_fee_amount||0))} · Net delivery budget: {money(Number(selected.net_delivery_budget||0))}</p><p>Review: <b>{pretty(selected.admin_review_status)}</b> · Payment: {selected.payment_method||"Not set"} at {money(Number(selected.payment_rate||0))} · Target: {selected.desired_results||0}</p>{selected.scheduled_launch_at&&<p>Scheduled launch: {new Date(selected.scheduled_launch_at).toLocaleString()}</p>}{selected.review_reason&&<div className="infoBox"><b>Rejection reason</b><p>{selected.review_reason}</p><b>Correction required</b><p>{selected.correction_required}</p></div>}<p>{selected.instructions||"No creator instructions."}</p><p><b>Selected delivery platforms:</b> {deliveryPlatforms.map(x=>pretty(x.platform)).join(" · ")||selected.platform||"Not specified"}</p><p><b>Delivery formats:</b> {deliveryFormats.filter(x=>x.status==="ready").map(x=>pretty(x.format)).join(" · ")||"No ready formats recorded"}</p>
         <h3>Campaign media</h3>{assets.length?assets.map((a:any)=><div key={a.id} className="infoBox"><b>{a.asset_type||"Asset"}</b><p><Link href={a.asset_url} target="_blank" rel="noreferrer">Open asset ↗</Link></p>{String(a.asset_type||"").toLowerCase().includes("image")&&<img src={a.asset_url} alt="Campaign media" style={{maxWidth:"100%",borderRadius:10}}/>}{String(a.asset_type||"").toLowerCase().includes("video")&&<video src={a.asset_url} controls style={{maxWidth:"100%",borderRadius:10}}/>}</div>):<small>No campaign assets submitted.</small>}
         <h3>Destination URLs</h3>{destinations.length?destinations.map((u:any)=><p key={u.id}><Link href={u.target_url} target="_blank" rel="noreferrer">{u.target_url} ↗</Link></p>):<small>No destination URLs submitted.</small>}
         {selected.status==="funded"&&selected.admin_review_status==="pending"&&<div className="infoBox"><h3>Review decision</h3><p>Approval schedules launch after a full 24-hour notice period. Rejection requires a reason and correction; funded campaigns with no delivery receive a full refund including commission.</p><div className="choices compact"><button className="primary" disabled={busy} onClick={()=>void reviewCampaign("approve")}>Approve · launch in 24 hours</button><button className="secondary" disabled={busy} onClick={()=>setReviewDecision("reject")}>Reject with correction</button></div></div>}
