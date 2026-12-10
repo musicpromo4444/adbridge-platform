@@ -184,7 +184,7 @@ export default function Details() {
         </div>
 
         <label>Website / app destination URL</label>
-        <input className="textInput" value={destination} onChange={e => setDestination(e.target.value)} placeholder="https://example.com" />
+        <input type="url" required className="textInput" value={destination} onChange={e => setDestination(e.target.value)} placeholder="https://example.com" />
         <p className="fieldHint">Required for every campaign. Add the website, app or landing-page URL creators should promote.</p>
 
         {error && <div className="errorBox" role="alert">{error}</div>}
