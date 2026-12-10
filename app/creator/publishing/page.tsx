@@ -56,7 +56,7 @@ export default function CreatorPublishing(){
     .subscribe();
   })();return()=>{disposed=true;if(channel&&supabase)void supabase.removeChannel(channel)};
  },[]);
- const eligibleCampaigns=useMemo(()=>campaigns.filter(c=>["cpm","cpc","cpi","cpa","link_traffic"].includes(String(c.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(c.id,targets,allFormats)),[campaigns,targets,allFormats]);const campaign=eligibleCampaigns.find(c=>c.id===campaignId);const destinationUrl=destinations.find(d=>d.campaign_id===campaignId)?.target_url||null;
+ const eligibleCampaigns=useMemo(()=>campaigns.filter(c=>["cpm","views","cpc","cpi","cpa","link_traffic","actions"].includes(String(c.payment_method||"").toLowerCase())&&hasWebsiteAppDelivery(c.id,targets,allFormats)),[campaigns,targets,allFormats]);const campaign=eligibleCampaigns.find(c=>c.id===campaignId);const destinationUrl=destinations.find(d=>d.campaign_id===campaignId)?.target_url||null;
  const verifiedProperties=properties.filter(p=>p.verified);
  const selectedProperty=verifiedProperties.find(p=>p.id===selectedPropertyId)||null;
  const campaignTargets=useMemo(()=>targets.filter(t=>t.campaign_id===campaignId),[targets,campaignId]);
