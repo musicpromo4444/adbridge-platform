@@ -45,7 +45,7 @@ export default function Fund() {
   const verificationStarted = useRef(false);
   const [campaignId, setCampaignId] = useState("");
   const [existingDraft, setExistingDraft] = useState<ExistingDraft | null>(null);
-  const [existingDraftLoading, setExistingDraftLoading] = useState(false);
+  const [existingDraftLoading, setExistingDraftLoading] = useState(existingDraftMode);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
