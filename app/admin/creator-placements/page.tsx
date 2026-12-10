@@ -15,7 +15,7 @@ type Application = {
   status: string;
   applied_at: string;
   campaigns: { name: string } | { name: string }[] | null;
-  profiles: { display_name: string | null; email: string | null } | { display_name: string | null; email: string | null }[] | null;
+  profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 };
 
 function first<T>(value: T | T[] | null): T | null {
@@ -30,6 +30,7 @@ export default function CreatorPlacementApplications() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [userEmails, setUserEmails] = useState<Record<string,string>>({});
 
   async function load() {
     if (!supabase) { setError("Database connection is not ready."); setLoading(false); return; }
@@ -39,7 +40,7 @@ export default function CreatorPlacementApplications() {
     if (profile?.role !== "admin") { setError("Administrator access required."); setLoading(false); return; }
     const [{ data, error: queryError }, { data: propertyRows, error: propertyError }] = await Promise.all([
       supabase.from("publisher_campaigns")
-        .select("id,selected_property_id,campaign_id,publisher_id,selected_platform,selected_format,status,applied_at,campaigns(name),profiles(display_name,email)")
+        .select("id,selected_property_id,campaign_id,publisher_id,selected_platform,selected_format,status,applied_at,campaigns(name),profiles(display_name)")
         .order("applied_at", { ascending: false }),
       supabase.from("publisher_properties")
         .select("id,publisher_id,property_type,name,url,app_identifier,platforms,ad_formats,verified")
@@ -49,6 +50,8 @@ export default function CreatorPlacementApplications() {
     else setRows((data || []) as unknown as Application[]);
     if (propertyError) setError("Could not load Creator properties: " + propertyError.message);
     else setProperties((propertyRows || []) as Property[]);
+    const {data:userDirectory,error:directoryError}=await supabase.rpc("admin_list_users");
+    if(!directoryError&&Array.isArray(userDirectory))setUserEmails(Object.fromEntries(userDirectory.map((item:any)=>[item.id,item.email||""])));
     setLoading(false);
   }
 
@@ -113,7 +116,7 @@ export default function CreatorPlacementApplications() {
             return <article key={row.id}>
               <b>{row.status.toUpperCase()}</b>
               <h3>{campaign?.name || "Campaign"}</h3>
-              <p>Creator: {publisher?.display_name || "Unnamed creator"} · {publisher?.email || row.publisher_id}</p>
+              <p>Creator: {publisher?.display_name || "Unnamed creator"} · {userEmails[row.publisher_id] || row.publisher_id}</p>
               <p>Platform: {row.selected_platform || "Not specified"} · Format: {row.selected_format || "Not specified"}</p>
               <p>Selected property: {properties.find(property => property.id === row.selected_property_id)?.name || "Legacy application — no property selected"}</p>
               {properties.find(property => property.id === row.selected_property_id)?.url && <a href={properties.find(property => property.id === row.selected_property_id)?.url || "#"} target="_blank" rel="noreferrer">Review Creator property ↗</a>}
