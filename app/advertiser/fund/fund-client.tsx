@@ -93,19 +93,20 @@ export default function Fund() {
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (profile?.role !== "advertiser") { window.location.href = "/"; return; }
       const { data, error: draftError } = await supabase.from("campaigns")
-        .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,destination_url,status,funded_amount")
+        .select("id,name,goal,instructions,platform,payment_method,payment_rate,max_budget,desired_results,target_country,status,funded_amount")
         .eq("id", campaignIdFromUrl).eq("advertiser_id", user.id).maybeSingle();
       if (cancelled) return;
       if (draftError || !data) { setError("We couldn't find this campaign draft."); setExistingDraftLoading(false); return; }
       if (data.status !== "draft" || Number(data.funded_amount || 0) > 0) { setError("This campaign is no longer an unfunded draft. Open your campaign list to check its current status."); setExistingDraftLoading(false); return; }
       if (!data.target_country) { setError("This older draft needs a target country before it can be funded. Open Edit draft and choose a country first."); setExistingDraftLoading(false); return; }
-      const [platformResult, formatResult, assetResult] = await Promise.all([
+      const [platformResult, formatResult, assetResult, destinationResult] = await Promise.all([
         supabase.from("campaign_platforms").select("platform").eq("campaign_id", data.id).eq("enabled", true),
         supabase.from("campaign_formats").select("format").eq("campaign_id", data.id),
-        supabase.from("campaign_assets").select("asset_type,asset_url").eq("campaign_id", data.id)
+        supabase.from("campaign_assets").select("asset_type,asset_url").eq("campaign_id", data.id),
+        supabase.from("campaign_destination_urls").select("target_url").eq("campaign_id", data.id).maybeSingle()
       ]);
       if (cancelled) return;
-      if (platformResult.error || formatResult.error || assetResult.error) {
+      if (platformResult.error || formatResult.error || assetResult.error || destinationResult.error) {
         setError("Your saved campaign details could not be fully loaded. Open the draft editor and try again.");
         setExistingDraftLoading(false);
         return;
@@ -120,7 +121,7 @@ export default function Fund() {
       setExistingDraftFormats((formatResult.data || []).map(row => row.format));
       setExistingDraftAssets(Array.from(new Set((assetResult.data || []).map(row => assetLabels[row.asset_type]).filter(Boolean))));
       setExistingDraftAssetCount((assetResult.data || []).filter(row => !!row.asset_url).length);
-      setExistingDraft(data as ExistingDraft);
+      setExistingDraft({ ...data, destination_url: destinationResult.data?.target_url || null } as ExistingDraft);
       setCampaignId(data.id);
       setSaved(true);
       setExistingDraftLoading(false);
