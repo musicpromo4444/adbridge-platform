@@ -16,7 +16,7 @@ export default function Reports(){
   const{data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError||!profile?.role){setError("Your account role could not be confirmed.");setLoading(false);return}
   const accountRole=String(profile.role);setRole(accountRole);let report:ReportRow[]=[];
-  if(accountRole==="creator"||accountRole==="publisher"){
+  if(accountRole==="creator"){
    const[a,e]=await Promise.all([supabase.rpc("get_creator_measurement_summary"),supabase.rpc("get_creator_earnings_summary")]);
    if(a.error||e.error){setError("Creator report data could not be loaded.");setLoading(false);return}
    const m=(a.data||{}) as Record<string,unknown>,s=(e.data||{}) as Record<string,unknown>;
