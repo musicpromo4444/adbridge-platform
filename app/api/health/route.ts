@@ -29,7 +29,6 @@ export async function GET() {
       method: "GET",
       headers: {
         apikey: key,
-        Authorization: `Bearer ${key}`,
         Accept: "application/json",
       },
       signal: AbortSignal.timeout(6000),
