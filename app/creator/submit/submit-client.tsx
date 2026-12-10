@@ -125,7 +125,7 @@ export default function Submit() {
       if (!creatorJob) { setError("Accepted campaign job could not be found for your account."); setPlatformsLoading(false); return; }
       if (!["accepted","in_progress","changes_requested"].includes(creatorJob.status)) { setError("This campaign job is not eligible for a new submission."); setPlatformsLoading(false); return; }
       const [campaignResult, targetResult] = await Promise.all([
-        supabase.from("campaigns").select("payment_method").eq("id", creatorJob.campaign_id).maybeSingle(),
+        supabase.from("campaigns").select("payment_method,status").eq("id", creatorJob.campaign_id).maybeSingle(),
         supabase.from("campaign_platforms").select("platform").eq("campaign_id", creatorJob.campaign_id).eq("enabled", true)
       ]);
       if (!active) return;
@@ -134,6 +134,7 @@ export default function Submit() {
         setPlatformsLoading(false);
         return;
       }
+      if (campaignResult.data.status !== "active") { setError("This campaign is not accepting submissions yet."); setPlatformsLoading(false); return; }
       const targetIds = (targetResult.data || []).map(row => row.platform);
       const allowed = targetIds.includes("all")
         ? platforms
