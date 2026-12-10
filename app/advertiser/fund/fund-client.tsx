@@ -52,6 +52,7 @@ export default function Fund() {
   const [fundingQuote, setFundingQuote] = useState<FundingQuote | null>(null);
 
   const goal = p.get("goal") || "video";
+  const targetCountry = p.get("targetCountry") || "NG";
   const platforms = p.get("platforms") || "tiktok";
   const method = p.get("method") || "job";
   const formats = p.get("formats") || "web";
@@ -162,6 +163,16 @@ export default function Fund() {
       setSaving(false);
       return;
     }
+    const { error: targetingError } = await client.from("campaigns")
+      .update({ target_country: targetCountry === "OTHER" ? null : targetCountry })
+      .eq("id", data.campaign_id)
+      .eq("advertiser_id", user.id);
+    if (targetingError) {
+      setCampaignId(data.campaign_id);
+      setError("Your campaign draft was created, but its target country could not be saved. Please keep this draft and contact support before funding it.");
+      setSaving(false);
+      return;
+    }
     setCampaignId(data.campaign_id);
     setSaved(true);
     setSaving(false);
@@ -241,6 +252,7 @@ export default function Fund() {
         <p>Check the complete brief and commercial terms before creating your draft. Nothing is published and no money is collected until you complete secure checkout.</p>
         <div className="summary">
           <b>{name}</b>
+          <span>Target country: {({NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",UG:"Uganda",TZ:"Tanzania",RW:"Rwanda",EG:"Egypt",MA:"Morocco",US:"United States",GB:"United Kingdom",CA:"Canada",AU:"Australia",AE:"United Arab Emirates",IN:"India",DE:"Germany",FR:"France",BR:"Brazil"} as Record<string,string>)[targetCountry] || "Other / international"}</span>
           <span>Campaign objective: {goal.replaceAll("_", " ")}</span>
           <span>Partner instructions: {instructions || "Not provided"}</span>
           <span>Target platforms: {platformLabels || "None selected"}</span>
