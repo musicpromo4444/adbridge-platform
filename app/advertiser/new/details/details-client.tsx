@@ -47,10 +47,11 @@ export default function Details() {
   const toggleAsset = (x: string) => setAssets(a => a.includes(x) ? a.filter(v => v !== x) : [...a, x]);
   const socialPlatformIds = ["instagram","tiktok","youtube","facebook","x","snapchat","linkedin"];
   function compatibleFormatIds(platformIds: string[]) {
-    const social = platformIds.some(id => socialPlatformIds.includes(id));
-    const web = platformIds.some(id => ["website","web_app"].includes(id));
-    const android = platformIds.includes("android_app");
-    const ios = platformIds.includes("ios_app");
+    const all = platformIds.includes("all");
+    const social = all || platformIds.some(id => socialPlatformIds.includes(id));
+    const web = all || platformIds.some(id => ["website","web_app"].includes(id));
+    const android = all || platformIds.includes("android_app");
+    const ios = all || platformIds.includes("ios_app");
     return formats.filter(([id]) =>
       (id.startsWith("social_") && social) ||
       ((id === "web" && platformIds.includes("website")) || (id.startsWith("web_") && id !== "web_app" && web)) ||
