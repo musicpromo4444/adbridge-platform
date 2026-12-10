@@ -156,19 +156,15 @@ export default function Fund() {
       p_desired_results: numericResults,
       p_destination_url: destination.trim() || null,
       p_asset_types: selectedAssets.map(asset => assetMap[asset]),
-      p_asset_urls: uploadedUrls
+      p_asset_urls: uploadedUrls,
+      p_target_country: targetCountry
     });
     if (createError || !data?.campaign_id) {
       setError(createError?.message || "We couldn't create the campaign. Please check the details and try again.");
       setSaving(false);
       return;
     }
-    const { error: targetingError } = await client.from("campaigns")
-      .update({ target_country: targetCountry === "OTHER" ? null : targetCountry })
-      .eq("id", data.campaign_id)
-      .eq("advertiser_id", user.id);
-    if (targetingError) {
-      setCampaignId(data.campaign_id);
+    setCampaignId(data.campaign_id);
     setSaved(true);
     setSaving(false);
   }
