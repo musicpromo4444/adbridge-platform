@@ -245,7 +245,7 @@ export default function Fund() {
 
   return (
     <main className="formPage">
-      <Link href={"/advertiser/new/payment?"+new URLSearchParams({goal,platforms,method,name,instructions,assets,destination,formats,assetPaths,rate,budget,results}).toString()} className="back">← Payment settings</Link>
+      <Link href={"/advertiser/new/payment?"+new URLSearchParams({goal,targetCountry,platforms,method,name,instructions,assets,destination,formats,assetPaths,rate,budget,results}).toString()} className="back">← Payment settings</Link>
       <div className="formCard wide">
         <span className="eyebrow">STEP 4 OF 5</span>
         <h1>Review and <em>fund your campaign.</em></h1>
