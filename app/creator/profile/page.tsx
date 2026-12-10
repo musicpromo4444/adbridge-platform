@@ -51,7 +51,7 @@ export default function Profile() {
     <span className="eyebrow">CREATOR PROFILE</span><h1>Make your profile <em>ready.</em></h1>
     <p>Keep your public creator name, primary platform and bio current so advertisers can understand your profile.</p>
     {loading ? <div className="successBox">Loading profile…</div> : <>
-      {error && <div className="successBox" role="alert">{error}</div>}
+      {error && <div className="errorBox" role="alert">{error}</div>}
       {saved && <div className="successBox" role="status">✓ {saved}</div>}
       <label>Creator name</label><input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="Your creator name" maxLength={100}/>
       <label>Country</label><select className="textInput" value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countries.map(code=><option key={code} value={code}>{countryNames.of(code) || code}</option>)}</select>
