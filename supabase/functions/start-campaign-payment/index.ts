@@ -24,6 +24,9 @@ Deno.serve(async(req:Request)=>{
  const {data:c,error:ce}=await db.from("campaigns").select("id,name,max_budget,advertiser_id,status,funded_amount,payment_method,platform_commission_rate,platform_fee_amount,net_delivery_budget").eq("id",campaignId).eq("advertiser_id",user.id).single();
  if(ce||!c)return json({error:"Campaign not found"},404);
  if(c.status!=="draft"||Number(c.funded_amount||0)>0)return json({error:"Only an unfunded draft campaign can start a new funding checkout."},409);
+ const {data:creativeAssets,error:assetError}=await db.from("campaign_assets").select("id").eq("campaign_id",campaignId).not("asset_url","is",null).limit(1);
+ if(assetError)return json({error:"Campaign creative media could not be checked."},500);
+ if(!creativeAssets?.length)return json({error:"Upload at least one campaign image, video or PDF before funding."},422);
  const {data:targets,error:targetError}=await db.from("campaign_platforms").select("platform").eq("campaign_id",campaignId).eq("enabled",true);
  if(targetError)return json({error:"Campaign delivery platforms could not be loaded."},500);
  if(["cpm","views","cpc","link_traffic","cpi","install","cpa","actions"].includes(String(c.payment_method||"").toLowerCase())&&(targets||[]).some((row:any)=>!["website","web_app","android_app","ios_app"].includes(row.platform))){
