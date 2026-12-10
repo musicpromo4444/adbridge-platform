@@ -23,6 +23,7 @@ export default function Details() {
   const router = useRouter();
   const goal = p.get("goal") || "video";
   const [name, setName] = useState(p.get("name") || "");
+  const [targetCountry, setTargetCountry] = useState(p.get("targetCountry") || "NG");
   const [instructions, setInstructions] = useState(p.get("instructions") || "");
   const [assets, setAssets] = useState<string[]>(p.get("assets")?.split(",").filter(Boolean) || []);
   const [destination, setDestination] = useState(p.get("destination") || "");
@@ -89,6 +90,7 @@ export default function Details() {
     }
     const params = new URLSearchParams({
       goal,
+      targetCountry,
       platforms: selectedPlatforms.join(","),
       name: name.trim(),
       instructions: instructions.trim(),
@@ -111,6 +113,12 @@ export default function Details() {
 
         <label>Campaign name</label>
         <input className="textInput" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Summer product launch" />
+        <label>Target country</label>
+        <p className="fieldHint">Choose the country where you want this campaign delivered. This is saved with the campaign.</p>
+        <select className="textInput" value={targetCountry} onChange={e => setTargetCountry(e.target.value)}>
+          <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="RW">Rwanda</option><option value="EG">Egypt</option><option value="MA">Morocco</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="AE">United Arab Emirates</option><option value="IN">India</option><option value="DE">Germany</option><option value="FR">France</option><option value="BR">Brazil</option><option value="OTHER">Other / international</option>
+        </select>
+
         <label>What should the partner do?</label>
         <textarea value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Describe what should be shown, said, posted, linked or achieved." />
 
