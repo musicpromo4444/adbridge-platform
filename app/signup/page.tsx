@@ -75,12 +75,12 @@ export default function Signup(){
    <button type="button" className={role==="creator"?"selected":""} onClick={()=>setRole("creator")}>Creator</button>
    <button type="button" className={role==="advertiser"?"selected":""} onClick={()=>setRole("advertiser")}>Advertiser</button>
   </div>
-  {role==="creator"&&<><label htmlFor="signup-country">Your country</label><select id="signup-country" className="textInput" required value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countryCodes.map(code=><option key={code} value={code}>{countryNames.of(code)||code}</option>)}</select><small className="passwordHint">Advertisers target campaigns by country. You can update this later in your Creator profile.</small></>}
   <form onSubmit={submit}>
    <label htmlFor="signup-name">Name / brand name</label>
    <input id="signup-name" className="textInput" autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} />
    <label htmlFor="signup-email">Email address</label>
    <input id="signup-email" className="textInput" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} />
+   {role==="creator"&&<><label htmlFor="signup-country">Your country</label><select id="signup-country" className="textInput" required value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option>{countryCodes.map(code=><option key={code} value={code}>{countryNames.of(code)||code}</option>)}</select><small className="passwordHint">Advertisers target campaigns by country. You can update this later in your Creator profile.</small></>}
    <PasswordField id="signup-password" label="Create password" value={password} onChange={setPassword} visible={showPassword} onToggle={()=>setShowPassword(v=>!v)} />
    <PasswordField id="signup-confirm-password" label="Confirm password" value={confirmPassword} onChange={setConfirmPassword} visible={showConfirmPassword} onToggle={()=>setShowConfirmPassword(v=>!v)} />
    <p className="passwordHint">Use at least 8 characters. You can tap the eye icon to check what you typed.</p>
