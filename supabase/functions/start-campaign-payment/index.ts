@@ -27,6 +27,9 @@ Deno.serve(async(req:Request)=>{
  const {data:creativeAssets,error:assetError}=await db.from("campaign_assets").select("id").eq("campaign_id",campaignId).not("asset_url","is",null).limit(1);
  if(assetError)return json({error:"Campaign creative media could not be checked."},500);
  if(!creativeAssets?.length)return json({error:"Upload at least one campaign image, video or PDF before funding."},422);
+ const {data:destination,error:destinationError}=await db.from("campaign_destination_urls").select("target_url").eq("campaign_id",campaignId).maybeSingle();
+ if(destinationError)return json({error:"Campaign destination URL could not be checked."},500);
+ if(!destination?.target_url)return json({error:"Add a valid website, app or landing-page destination URL before funding."},422);
  const {data:targets,error:targetError}=await db.from("campaign_platforms").select("platform").eq("campaign_id",campaignId).eq("enabled",true);
  if(targetError)return json({error:"Campaign delivery platforms could not be loaded."},500);
  if((targets||[]).some((row:any)=>["website","web_app","android_app","ios_app","all"].includes(row.platform))&&!["cpm","cpc","cpi","cpa","link_traffic"].includes(String(c.payment_method||"").toLowerCase())){
