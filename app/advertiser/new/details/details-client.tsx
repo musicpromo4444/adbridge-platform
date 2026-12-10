@@ -24,13 +24,21 @@ export default function Details() {
   const p = useSearchParams();
   const router = useRouter();
   const goal = p.get("goal") || "video";
+  const initialPlatforms = p.get("platforms")?.split(",").filter(Boolean) || ["tiktok"];
+  const initialFormats = p.get("formats")?.split(",").filter(Boolean) || (
+    initialPlatforms.some(id => ["instagram","tiktok","youtube","facebook","x","snapchat","linkedin"].includes(id))
+      ? ["social_post"]
+      : initialPlatforms.some(id => ["android_app","ios_app"].includes(id))
+        ? ["app_banner"]
+        : ["web_banner"]
+  );
   const [name, setName] = useState(p.get("name") || "");
   const [targetCountry, setTargetCountry] = useState(p.get("targetCountry") || "NG");
   const [instructions, setInstructions] = useState(p.get("instructions") || "");
   const [assets, setAssets] = useState<string[]>(p.get("assets")?.split(",").filter(Boolean) || []);
   const [destination, setDestination] = useState(p.get("destination") || "");
-  const [selectedFormats, setSelectedFormats] = useState<string[]>(p.get("formats")?.split(",").filter(Boolean) || ["web_banner"]);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(p.get("platforms")?.split(",").filter(Boolean) || ["tiktok"]);
+  const [selectedFormats, setSelectedFormats] = useState<string[]>(initialFormats);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(initialPlatforms);
   const [files, setFiles] = useState<File[]>([]);
   const [existingAssetPaths, setExistingAssetPaths] = useState<string[]>(p.get("assetPaths")?.split(",").map(x=>x.trim()).filter(Boolean) || []);
   const [uploading, setUploading] = useState(false);
