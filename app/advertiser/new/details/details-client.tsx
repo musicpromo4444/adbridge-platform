@@ -98,6 +98,7 @@ export default function Details() {
   }
 
   async function continueToPayment() {
+    if (!existingAssetPaths.length && !files.length) { setError("Upload at least one campaign image, video or PDF before continuing."); return; }
     if (!selectedPlatforms.length || !selectedFormats.length) { setError("Choose at least one platform and one compatible delivery format."); return; }
     if (selectedFormats.some(format => !compatibleFormatIds(selectedPlatforms).includes(format))) { setError("One or more selected formats do not match your chosen platforms. Review the delivery formats and try again."); return; }
     if (!name.trim() || !instructions.trim()) { setError("Add a campaign name and clear partner instructions."); return; }
