@@ -35,7 +35,7 @@ export default function CreatorPublishing(){
   ]);
   if(c.error||t.error||f.error||p.error||a.error)setError("Some dashboard data could not load. Refresh to retry.");
   setCampaigns(c.data??[]);setTargets(t.data??[]);setAllFormats(f.data??[]);setProperties((p.data??[]) as Property[]);setApplications((a.data??[]) as Application[]);
-  const eligible=(c.data||[]).filter(item=>!item.target_country||(profile.country_code&&item.target_country===profile.country_code));if(eligible.length&&!campaignId)setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
+  const eligible=(c.data||[]).filter(item=>!item.target_country||(profile.country_code&&item.target_country===profile.country_code));if(eligible.length&&!eligible.some(item=>item.id===campaignId))setCampaignId(eligible[0].id);else if(!eligible.length)setCampaignId("");setLoading(false);
  }
  useEffect(()=>{void load()},[]);
  useEffect(()=>{
