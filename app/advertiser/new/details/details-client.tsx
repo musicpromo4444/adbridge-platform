@@ -55,7 +55,7 @@ export default function Details() {
     return formats.filter(([id]) =>
       (id.startsWith("social_") && social) ||
       ((id === "web" && (all || platformIds.includes("website"))) || (id.startsWith("web_") && id !== "web_app" && web)) ||
-      (id === "web_app" && platformIds.includes("web_app")) ||
+      (id === "web_app" && (all || platformIds.includes("web_app"))) ||
       (id === "android_app" && android) ||
       (id === "ios_app" && ios) ||
       (id.startsWith("app_") && (android || ios))
